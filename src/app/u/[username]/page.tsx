@@ -8,6 +8,7 @@ import { TrackBeacon } from '@/components/portfolio/TrackBeacon'
 import { getSubscriptionState } from '@/lib/subscriptions'
 import { isPortfolioHomeVisible } from '@/lib/visibility'
 import { stripLockedSectionsForFree } from '@/lib/free-sections'
+import { stripHiddenSections } from '@/lib/section-visibility'
 import { toPublicProfile } from '@/lib/public-profile'
 import { getAppUrl } from '@/lib/urls'
 import { getPortfolioLang } from '@/lib/portfolio-language'
@@ -45,9 +46,9 @@ const getPublicProfile = cache(async (username: string) => {
   // FREE users: locked sections (experience/skills/services/testimonials)
   // are removed from the data entirely — never rendered publicly.
   if (isFree) {
-    return { profile: stripLockedSectionsForFree(profile), isFree: true }
+    return { profile: stripHiddenSections(stripLockedSectionsForFree(profile)), isFree: true }
   }
-  return { profile, isFree: false }
+  return { profile: stripHiddenSections(profile), isFree: false }
 })
 
 function contentLocale(profile: { appearance?: unknown }): 'ar' | 'en' {

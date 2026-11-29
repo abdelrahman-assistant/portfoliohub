@@ -42,3 +42,15 @@ export function withSectionVisibility(section: any, visible: boolean): any {
   if (!prevSettings || typeof prevSettings !== 'object') prevSettings = {}
   return { ...section, visible, settings: { ...prevSettings, isVisible: visible } }
 }
+
+// Public pages: drop hidden sections from the data itself so their content
+// never reaches the page source (RSC payload), not just the rendered HTML.
+export function stripHiddenSections<T>(profile: T): T {
+  const p = profile as any
+  if (!p || !Array.isArray(p.pages)) return profile
+  const pages = p.pages.map((pg: any) => {
+    if (!pg || !Array.isArray(pg.sections)) return pg
+    return { ...pg, sections: pg.sections.filter(isSectionVisible) }
+  })
+  return { ...p, pages } as T
+}
