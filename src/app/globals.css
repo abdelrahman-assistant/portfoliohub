@@ -1,0 +1,490 @@
+@import "tailwindcss";
+
+/* Container-query breakpoints for the portfolio template. They mirror the
+   viewport `sm`/`md`/`lg` widths (640/768/1024px) but resolve against the
+   enclosing preview box (375px phone frame, 1080px canvas) when one exists.
+   On the public page (wrapper carries `.no-cq`) there is no query container,
+   so the same utilities fall back to real viewport media queries — the
+   published page keeps document scrolling and viewport-fixed nav bars.
+   Named `cq-*` on purpose: overriding the `--container-*` scale would also
+   resize every `max-w-sm/md/lg/...` utility in the app. */
+@custom-variant cq-sm {
+  @media (min-width: 40rem) {
+    .no-cq & {
+      @slot;
+    }
+  }
+  @container (min-width: 40rem) {
+    @slot;
+  }
+}
+@custom-variant cq-md {
+  @media (min-width: 48rem) {
+    .no-cq & {
+      @slot;
+    }
+  }
+  @container (min-width: 48rem) {
+    @slot;
+  }
+}
+@custom-variant cq-lg {
+  @media (min-width: 64rem) {
+    .no-cq & {
+      @slot;
+    }
+  }
+  @container (min-width: 64rem) {
+    @slot;
+  }
+}
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --ph-navy-deep: #272729;
+  --ph-navy-mid: #2a2a2c;
+  --ph-gold: #0066cc;
+  --ph-gold-light: #0071e3;
+  --ph-white: #FFFFFF;
+  --ph-gray-light: #f5f5f7;
+  --ph-gray-mid: #e0e0e0;
+  /* Muted/secondary text. #7a7a7a failed WCAG AA on white (4.29) and on the
+     page background (3.94); #6b6b70 passes both (5.30 / 4.87). */
+  --ph-gray-text: #6b6b70;
+  --ph-navy-overlay-10: rgba(39, 39, 41, 0.10);
+  --ph-navy-overlay-20: rgba(39, 39, 41, 0.20);
+  --ph-gold-overlay-10: rgba(0, 102, 204, 0.10);
+  --ph-gold-overlay-15: rgba(0, 102, 204, 0.15);
+
+  --card: #FFFFFF;
+  --popover: #FFFFFF;
+  --dropdown: #FFFFFF;
+
+  /* On-color tokens: the label/icon color to place on top of the matching
+     fill. Uses the `--on-*` prefix on purpose so it can never collide with
+     the customer-portfolio token family (`--color-on-primary` etc.), which
+     is defined per-template inline in ClassicTemplate / ProjectPageView. */
+  --on-primary: #ffffff;
+  --on-success: #ffffff;
+  --on-warning: #ffffff;
+  --on-danger: #ffffff;
+
+  /* Toast surface tokens — always solid, never transparent.
+     Success/amber fills chosen for ≥4.5:1 with their text in both modes. */
+  --color-toast-bg: #FFFFFF;
+  --color-toast-text: #272729;
+  --color-toast-border: #e0e0e0;
+  --color-toast-success-bg: #15803d;
+  --color-toast-success-text: #ffffff;
+  --color-toast-warning-bg: #b45309;
+  --color-toast-warning-text: #ffffff;
+  --color-toast-error-bg: #dc2626;
+  --color-toast-error-text: #ffffff;
+  --color-toast-info-bg: #FFFFFF;
+  --color-toast-info-text: #272729;
+
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-page: var(--ph-gray-light);
+  --color-surface: #FFFFFF;
+  --color-surface-secondary: var(--ph-gray-light);
+  --color-surface-hover: var(--ph-gray-mid);
+  --color-border: var(--ph-gray-mid);
+  --color-primary: var(--ph-gold);
+  --color-primary-hover: var(--ph-gold-light);
+  --color-primary-light: var(--ph-gold-overlay-15);
+  --color-accent: var(--ph-navy-deep);
+  --color-text-primary: var(--ph-navy-deep);
+  --color-text-secondary: var(--ph-gray-text);
+  --color-text-muted: #6b6b70;
+  --color-success: #15803D;
+  --color-warning: #b45309;
+  --color-danger: #DC2626;
+  --color-info: var(--ph-navy-mid);
+
+  --color-card: var(--color-surface);
+  --color-popover: var(--color-surface);
+  --color-dropdown: var(--color-surface);
+  --card: var(--color-surface);
+  --popover: var(--color-surface);
+  --dropdown: var(--color-surface);
+
+  --font-sans: var(--font-inter), 'SF Pro Display', 'Segoe UI', sans-serif;
+  --font-display: var(--font-space-grotesk), var(--font-inter), sans-serif;
+  --font-arabic: var(--font-cairo), 'Tajawal', 'Noto Sans Arabic', sans-serif;
+
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 20px;
+  --radius-full: 9999px;
+
+  --shadow-sm: 0 1px 3px rgba(13, 27, 62, 0.06);
+  --shadow-md: 0 4px 12px rgba(13, 27, 62, 0.08);
+  --shadow-lg: 0 8px 24px rgba(13, 27, 62, 0.10);
+
+  --spacing-unit: 8px;
+
+  --sidebar-width: 16rem;
+}
+
+/* Dark theme: `.dark` (next-themes, attribute="class" on <html>) and
+   `[data-theme="dark"]` (builder local toggle + future-proofing) must stay
+   in sync. Both selectors target <html> so Vercel SSR + client hydration
+   resolve the same tokens. Do NOT rely on prefers-color-scheme alone —
+   ThemeProvider sets defaultTheme="light" with enableSystem={false}.
+   `.builder-root[data-theme="dark"]` is listed explicitly: the builder's
+   local toggle puts data-theme on that wrapper (not <html>), and the
+   higher-specificity (0,2,0) selector beats the `:root` theme variables
+   regardless of where Tailwind emits them in the final stylesheet — without
+   it the toggle looked dead because `:root` won at equal specificity. */
+.dark,
+[data-theme="dark"],
+html.dark,
+html[data-theme="dark"],
+.builder-root[data-theme="dark"] {
+  --color-page: #0e0e10;
+  --color-surface: #18181b;
+  --color-surface-secondary: #1f1f23;
+  --color-surface-hover: #27272b;
+  --color-border: #333336;
+  --color-primary: #2997ff;
+  --color-primary-hover: #4aa3ff;
+  --color-primary-light: rgba(41, 151, 255, 0.12);
+  --color-accent: #2997ff;
+  --color-text-primary: #f5f5f7;
+  --color-text-secondary: rgba(255, 255, 255, 0.75);
+  --color-text-muted: #a1a1a6;
+  --color-success: #4ADE80;
+  --color-warning: #EFA820;
+  --color-danger: #F87171;
+  --color-info: #2997ff;
+
+  /* Bright dark-mode fills keep their identity; the label color must be the
+     near-black ink instead of white (white failed at 1.74–2.77:1 on these). */
+  --on-primary: #0e0e10;
+  --on-success: #052e16;
+  --on-warning: #1f1f23;
+  --on-danger: #1f1f23;
+
+  --card: #18181b;
+  --popover: #18181b;
+  --dropdown: #18181b;
+  --color-card: #18181b;
+  --color-popover: #18181b;
+  --color-dropdown: #18181b;
+
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 10px 25px -5px rgba(0, 0, 0, 0.65), 0 8px 10px -6px rgba(0, 0, 0, 0.65);
+  --shadow-xl: 0 20px 35px -5px rgba(0, 0, 0, 0.75), 0 10px 15px -5px rgba(0, 0, 0, 0.55);
+
+  /* Toast tokens — solid in dark mode too */
+  --color-toast-bg: #18181b;
+  --color-toast-text: #f5f5f7;
+  --color-toast-border: rgba(255, 255, 255, 0.1);
+  --color-toast-success-bg: #15803d;
+  --color-toast-success-text: #ffffff;
+  --color-toast-warning-bg: #b45309;
+  --color-toast-warning-text: #ffffff;
+  --color-toast-error-bg: #dc2626;
+  --color-toast-error-text: #ffffff;
+  --color-toast-info-bg: #18181b;
+  --color-toast-info-text: #f5f5f7;
+
+  color-scheme: dark;
+}
+
+/* Dropdowns, Popovers, Context Menus & Select Lists */
+[role="menu"],
+[role="listbox"],
+[data-radix-popper-content-wrapper] > *,
+.dropdown-menu,
+.popover-content {
+  background-color: var(--color-surface) !important;
+  border: 1px solid var(--color-border) !important;
+  box-shadow: var(--shadow-lg) !important;
+}
+
+.dark [role="menu"],
+.dark [role="listbox"],
+.dark [data-radix-popper-content-wrapper] > *,
+.dark .dropdown-menu,
+.dark .popover-content,
+[data-theme="dark"] [role="menu"],
+[data-theme="dark"] [role="listbox"],
+[data-theme="dark"] [data-radix-popper-content-wrapper] > *,
+[data-theme="dark"] .dropdown-menu,
+[data-theme="dark"] .popover-content {
+  background-color: #18181b !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.65), 0 8px 10px -6px rgba(0, 0, 0, 0.65) !important;
+  color: #f5f5f7 !important;
+}
+
+.dark select option,
+[data-theme="dark"] select option {
+  background-color: #18181b !important;
+  color: #f5f5f7 !important;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 5rem;
+}
+
+::selection {
+  background: rgba(0, 102, 204, 0.18);
+}
+
+html[dir='rtl'],
+html[lang='ar'],
+html[dir='rtl'] body,
+html[lang='ar'] body,
+html[dir='rtl'] .font-sans,
+html[lang='ar'] .font-sans,
+html[dir='rtl'] .font-display,
+html[lang='ar'] .font-display,
+html[dir='rtl'] [class*='font-sans'],
+html[lang='ar'] [class*='font-sans'],
+html[dir='rtl'] [class*='font-display'],
+html[lang='ar'] [class*='font-display'] {
+  font-family: var(--font-arabic), var(--font-sans), sans-serif;
+}
+
+/* Heavy Arabic display headings (Cairo Play 900) */
+html[dir='rtl'] h1,
+html[dir='rtl'] h2,
+html[dir='rtl'] h3,
+html[dir='rtl'] h4,
+html[lang='ar'] h1,
+html[lang='ar'] h2,
+html[lang='ar'] h3,
+html[lang='ar'] h4 {
+  font-weight: 900;
+}
+
+html[dir='rtl'] input:not([type='checkbox']):not([type='radio']):not([type='button']):not([type='submit']),
+html[dir='rtl'] textarea,
+html[dir='rtl'] select {
+  text-align: right;
+  direction: rtl;
+}
+
+html[dir='rtl'] input[type='email'],
+html[dir='rtl'] input[type='password'],
+html[dir='rtl'] input[type='url'],
+html[dir='rtl'] input[type='tel'] {
+  direction: ltr;
+  text-align: right;
+}
+
+html[dir='rtl'] label {
+  text-align: right;
+}
+
+html[dir='rtl'] table th,
+html[dir='rtl'] table td {
+  text-align: start;
+}
+
+html[dir='rtl'] .rtl-flip {
+  transform: scaleX(-1);
+}
+
+/* Staggered scroll reveal (IntersectionObserver toggles .stagger-shown) */
+.stagger > .stagger-item {
+  opacity: 0;
+  transform: translateY(20px);
+  transition:
+    opacity 0.55s cubic-bezier(0.21, 0.47, 0.32, 0.98),
+    transform 0.55s cubic-bezier(0.21, 0.47, 0.32, 0.98);
+}
+
+.stagger.stagger-shown > .stagger-item {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.stagger.stagger-shown > .stagger-item:nth-child(1) { transition-delay: 0ms; }
+.stagger.stagger-shown > .stagger-item:nth-child(2) { transition-delay: 70ms; }
+.stagger.stagger-shown > .stagger-item:nth-child(3) { transition-delay: 140ms; }
+.stagger.stagger-shown > .stagger-item:nth-child(4) { transition-delay: 210ms; }
+.stagger.stagger-shown > .stagger-item:nth-child(5) { transition-delay: 280ms; }
+.stagger.stagger-shown > .stagger-item:nth-child(6) { transition-delay: 350ms; }
+.stagger.stagger-shown > .stagger-item:nth-child(7) { transition-delay: 420ms; }
+.stagger.stagger-shown > .stagger-item:nth-child(8) { transition-delay: 490ms; }
+.stagger.stagger-shown > .stagger-item:nth-child(9) { transition-delay: 560ms; }
+.stagger.stagger-shown > .stagger-item:nth-child(10) { transition-delay: 630ms; }
+.stagger.stagger-shown > .stagger-item:nth-child(11) { transition-delay: 700ms; }
+.stagger.stagger-shown > .stagger-item:nth-child(12) { transition-delay: 770ms; }
+
+body {
+  background-color: var(--color-page);
+  color: var(--color-text-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+html,
+body {
+  max-width: 100vw;
+  overscroll-behavior-x: none;
+}
+
+@layer utilities {
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-border) transparent;
+  }
+  
+  .glass-card {
+    background: var(--color-surface);
+  }
+}
+
+*:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ── Builder mobile (<md): 44px touch targets, no horizontal scroll ── */
+@media (max-width: 767.98px) {
+  .builder-root button,
+  .builder-root a,
+  .builder-root select,
+  .builder-root [role="button"] {
+    min-height: 44px;
+  }
+  .builder-root button,
+  .builder-root a {
+    min-width: 44px;
+  }
+  /* Prevent iOS auto-zoom on focus */
+  .builder-root input,
+  .builder-root select,
+  .builder-root textarea {
+    font-size: 16px;
+  }
+  .builder-root {
+    overflow-x: hidden;
+    max-width: 100vw;
+  }
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   Landing page design system
+   Every token is scoped to `.landing-page` so it never leaks into the
+   app shell, admin panel, or builder (which keep their own tokens).
+   Dark mode is driven by `data-theme` on the wrapper element — set by
+   the landing theme toggle — never on <html>.
+   ══════════════════════════════════════════════════════════════════════ */
+.landing-page {
+  --accent: #0066cc;
+  --accent-focus: #0071e3;
+  --accent-on-dark: #2997ff;
+  --ink: #1d1d1f;
+  --ink-muted: #6b6b70;
+  --canvas: #ffffff;
+  --canvas-alt: #f5f5f7;  --tile-1: #272729;
+  --tile-2: #2a2a2c;
+  --hairline: #e0e0e0;
+  --divider: #f0f0f0;
+  --on-dark: #ffffff;
+  --on-primary: #ffffff;
+  --glass: rgba(255, 255, 255, 0.88);
+  --glass-solid: rgba(255, 255, 255, 0.96);
+  --glass-bottom: rgba(255, 255, 255, 0.92);
+  --card-hover: #f0f0f2;
+  --tile-hover: #323234;
+  --space-xs: 8px;
+  --space-sm: 16px;
+  --space-md: 24px;
+  --space-lg: 32px;
+  --space-xl: 48px;
+  --space-2xl: 64px;
+  --space-3xl: 80px;
+  --space-4xl: 100px;
+  --space-5xl: 140px;
+  --space-6xl: 180px;
+  --font-primary: var(--font-inter), system-ui, -apple-system, sans-serif;
+  --font-display: var(--font-six-caps), sans-serif;
+}
+
+.landing-page[data-theme='dark'] {
+  --accent: #2997ff;
+  --accent-focus: #4aa3ff;
+  --accent-on-dark: #2997ff;
+  --ink: #f5f5f7;
+  --ink-muted: #a1a1a6;
+  --canvas: #0e0e10;
+  --canvas-alt: #1a1a1d;
+  --tile-1: #141417;
+  --tile-2: #1e1e21;
+  --hairline: #3a3a3c;
+  --divider: #2a2a2c;
+  --glass: rgba(22, 22, 24, 0.88);
+  --glass-solid: rgba(22, 22, 24, 0.96);
+  --glass-bottom: rgba(22, 22, 24, 0.92);
+  --card-hover: #232326;
+  --tile-hover: #28282b;
+  /* Bright dark accent (#2997ff) keeps white CTAs at only 3.02:1 — the label
+     becomes the near-black ink instead (6.40:1). Matches the app shell. */
+  --on-primary: #0e0e10;
+}
+
+.landing-page[lang='ar'],
+html[dir='rtl'] .landing-page {
+  --font-primary: var(--font-cairo), var(--font-inter), system-ui, -apple-system, sans-serif;
+  line-height: 1.65;
+}
+
+/* Arabic headings read better at 600 in this design (the global
+   `html[dir='rtl'] h1..h4 { font-weight: 900 }` rule is stricter, so this
+   selector adds one class to win on specificity). */
+html .landing-page h1,
+html .landing-page h2,
+html .landing-page h3,
+html .landing-page h4 {
+  font-weight: 600;
+}
+
+/* Living hero background mesh keyframes */
+@keyframes heroMesh1 {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(45px, -35px, 0) scale(1.08); }
+  100% { transform: translate3d(-35px, 30px, 0) scale(0.94); }
+}
+@keyframes heroMesh2 {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(-50px, 40px, 0) scale(1.1); }
+  100% { transform: translate3d(40px, -30px, 0) scale(0.92); }
+}
+@keyframes heroMesh3 {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(35px, 45px, 0) scale(0.95); }
+  100% { transform: translate3d(-30px, -40px, 0) scale(1.07); }
+}
+.hero-blob-1 { animation: heroMesh1 22s ease-in-out infinite alternate; will-change: transform; }
+.hero-blob-2 { animation: heroMesh2 28s ease-in-out infinite alternate; will-change: transform; }
+.hero-blob-3 { animation: heroMesh3 20s ease-in-out infinite alternate; will-change: transform; }
+@media (prefers-reduced-motion: reduce) {
+  .hero-blob-1, .hero-blob-2, .hero-blob-3 { animation: none !important; }
+}

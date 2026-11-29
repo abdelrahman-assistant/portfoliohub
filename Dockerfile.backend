@@ -1,0 +1,35 @@
+# Standalone Node backend (Fastify) running the app's own API route handlers.
+FROM node:22-alpine AS deps
+WORKDIR /app
+RUN apk add --no-cache openssl
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
+
+FROM deps AS build
+WORKDIR /app
+COPY prisma ./prisma
+RUN npx prisma generate
+COPY . .
+RUN mkdir -p /opt/apideps && cd /opt/apideps && npm init -y >/dev/null \
+ && npm install --no-audit --no-fund fastify@4.28.1
+RUN node backend/generate-routes.mjs \
+ && npx --yes esbuild@0.24.2 backend/server.ts \
+      --bundle --platform=node --target=node20 --format=cjs \
+      --outfile=dist/server.js \
+      --alias:next/headers=./backend/shims/next-headers.ts \
+      --alias:next/server=./backend/shims/next-server.ts \
+      --alias:next/cache=./backend/shims/next-cache.ts \
+      --alias:next/navigation=./backend/shims/next-navigation.ts \
+      --external:@prisma/client --external:.prisma --external:fastify
+
+FROM node:22-alpine AS runner
+WORKDIR /app
+RUN apk add --no-cache openssl
+ENV NODE_ENV=production
+COPY --from=build /app/node_modules ./node_modules
+COPY --from=build /app/prisma ./prisma
+COPY --from=build /app/dist/server.js ./server.js
+COPY --from=build /opt/apideps /opt/apideps
+ENV NODE_PATH=/opt/apideps/node_modules
+EXPOSE 4100
+CMD ["node", "server.js"]

@@ -1,0 +1,32 @@
+# Standalone API container. Runs beside the Next app, same database, and only
+# answers for the path prefixes listed in BACKEND_PREFIXES.
+services:
+  api:
+    image: ph-api
+    container_name: portfoliohub-api
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=production
+      - PORT=4100
+      - HOST=0.0.0.0
+      - DATABASE_URL=postgresql://postgres:${POSTGRES_PASSWORD}@db:5432/portfoliohub?schema=public
+      - DIRECT_URL=postgresql://postgres:${POSTGRES_PASSWORD}@db:5432/portfoliohub?schema=public
+      - JWT_SECRET=${JWT_SECRET}
+      - NEXT_PUBLIC_APP_URL=${NEXT_PUBLIC_APP_URL}
+      - NEXT_PUBLIC_APP_NAME=PortfolioHub
+      - OWNER_EMAIL=design@portfoliohub.app
+      - MEDIA_DIR=/app/uploads
+      - RESEND_API_KEY=${RESEND_API_KEY}
+      - RESEND_FROM_EMAIL=${RESEND_FROM_EMAIL}
+      - RESEND_FROM_NAME=${RESEND_FROM_NAME}
+      - BACKEND_PREFIXES=/api
+    volumes:
+      - ./uploads:/app/uploads
+    ports:
+      - "127.0.0.1:4100:4100"
+    networks:
+      - default
+      - proxy
+networks:
+  proxy:
+    external: true

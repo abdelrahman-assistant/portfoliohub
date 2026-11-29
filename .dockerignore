@@ -1,0 +1,10 @@
+.git
+node_modules
+.next
+test-results
+audit-backups
+audit-reports
+e2e
+local
+pgdata
+uploads
