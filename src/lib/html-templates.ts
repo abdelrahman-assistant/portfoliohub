@@ -614,6 +614,8 @@ function renderHtmlTemplateBase(
       FOOTER_TAGLINE: esc(tagline),
       FOOTER_LINKS: footerLinks.map((k: any) => `<a href="${esc(k.href)}" target="_blank" rel="noopener noreferrer">${esc(k.label)}</a>`).join(' · '),
       ROLE: esc(title || name),
+      NAV_LINKS: [{ href: '#home', label: l.home }, ...sec.navItems].slice(0, 6).map((n) => `<a href="${esc(n.href)}">${esc(n.label)}</a>`).join(''),
+      HERO_CTA: heroCtaHtml + (sec.contactAnchor ? `<a class="button ghost" href="${esc(sec.contactAnchor)}">${esc(l.letsTalk)} <span>↗</span></a>` : ''),
     }
     return fillTokens(applyConditionals(RAYHAN_HTML, flags), tokens)
   }
