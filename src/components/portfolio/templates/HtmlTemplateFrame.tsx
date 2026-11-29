@@ -52,6 +52,41 @@ export function HtmlTemplateFrame({
         detach = attachInlineEdit(doc, { onCommit: (p, v) => editRef.current?.(p, v) })
       }
     }
+    // The frame grows to its content and never scrolls itself, so in-page
+    // anchors (#about) must scroll the OUTER page, and links must not
+    // navigate inside the frame.
+    let detachNav: (() => void) | null = null
+    const wireNav = () => {
+      detachNav?.()
+      detachNav = null
+      const doc = el.contentDocument
+      if (!doc || editRef.current) return
+      const onClick = (ev: MouseEvent) => {
+        if (ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey) return
+        const a = (ev.target as Element | null)?.closest?.('a')
+        const href = a?.getAttribute('href')
+        if (!a || !href) return
+        if (href.startsWith('#')) {
+          ev.preventDefault()
+          const id = decodeURIComponent(href.slice(1))
+          const target = id ? doc.getElementById(id) : null
+          const top = target ? el.getBoundingClientRect().top + window.scrollY + target.getBoundingClientRect().top : 0
+          window.scrollTo({ top: Math.max(0, top - 8), behavior: 'smooth' })
+          try { window.history.replaceState(null, '', id ? '#' + id : window.location.pathname) } catch { /* ignore */ }
+        } else if (/^https?:\/\//i.test(href)) {
+          ev.preventDefault()
+          if (new URL(href).origin === window.location.origin) window.location.assign(href)
+          else window.open(href, '_blank', 'noopener,noreferrer')
+        } else if (href.startsWith('/')) {
+          ev.preventDefault()
+          window.location.assign(href)
+        }
+      }
+      doc.addEventListener('click', onClick)
+      detachNav = () => doc.removeEventListener('click', onClick)
+    }
+    el.addEventListener('load', wireNav)
+    const navTimer = window.setTimeout(wireNav, 100)
     el.addEventListener('load', wire)
     const wireTimer = window.setTimeout(wire, 100)
 
@@ -73,6 +108,9 @@ export function HtmlTemplateFrame({
       el.removeEventListener('load', wire)
       window.clearTimeout(wireTimer)
       detach?.()
+      detachNav?.()
+      window.clearTimeout(navTimer)
+      el.removeEventListener('load', wireNav)
     }
   }, [html])
 
