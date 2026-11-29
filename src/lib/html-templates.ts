@@ -628,6 +628,7 @@ function renderHtmlTemplateBase(
     NAV_LINKS: navItems.map((n) => `<a href="${esc(n.href)}">${esc(n.label)}</a>`).join(''),
     NAME_LINES: `<span${F('profile.displayName')}>${esc(line1)}${line2 ? `<br>${esc(line2)}` : ''}</span>`,
     TITLE: title ? `<span${F('profile.professionalTitle')}>${esc(title)}</span>` : '',
+    TITLE_PLAIN: esc(title || name),
     HERO_WORD1: esc(heroWord1 || name || ' '),
     HERO_WORD2: esc(heroWord2),
     INITIALS: esc(initials(name)),
@@ -651,25 +652,14 @@ function renderHtmlTemplateBase(
 const THEME_CSS: Record<string, Record<'light' | 'dark', string>> = {
   axel: {
     light: '',
-    dark: `html[data-theme=dark]{--paper:#0d0d0d;--ink:#f4f4f2;--muted:#a3a3a3;--line:#2e2e2e;--mut:#a8a8a8;--card:#171717;--fg:#f4f4f2}
-html[data-theme=dark] .talk{background:#f4f4f2;color:#080808}
-html[data-theme=dark] .button{background:#f4f4f2;color:#080808}
-html[data-theme=dark] .location strong{border-bottom-color:#555}
-html[data-theme=dark] .services,html[data-theme=dark] .quote,html[data-theme=dark] .cta{background:#161616}
-html[data-theme=dark] .service p,html[data-theme=dark] .project p,html[data-theme=dark] .quote small{color:#b5b5b5}
-html[data-theme=dark] .bar{background:#333}
-html[data-theme=dark] .award{border-right-color:#444}
-html[data-theme=dark] .footer{background:#000}`,
+    dark: '',
   },
   rayhan: {
     dark: '',
-    light: `html[data-theme=light]{--bg:#f6f6f4;--panel:#fff;--line:#d9d9d5;--text:#111;--muted:#555;--mut:#555;--card:#fff;--fg:#111}
-html[data-theme=light] .topbrand span,html[data-theme=light] .available,html[data-theme=light] .intro,html[data-theme=light] .world,html[data-theme=light] .aside-note,html[data-theme=light] .metric span,html[data-theme=light] .view-all,html[data-theme=light] .arrow,html[data-theme=light] .edu-item,html[data-theme=light] .skills-list span,html[data-theme=light] .step p,html[data-theme=light] .contact-intro p,html[data-theme=light] .contact-row,html[data-theme=light] .card-meta small,html[data-theme=light] .foot-links a{color:#4a4a4a}
-html[data-theme=light] .script,html[data-theme=light] .view-all span,html[data-theme=light] .edu-item b,html[data-theme=light] .step-icon,html[data-theme=light] .contact-row i,html[data-theme=light] .ps-head h2{color:#111}
-html[data-theme=light] .card-img{border-color:#ccc;background:#e8e8e5}
-html[data-theme=light] .skills-list span,html[data-theme=light] .contact-row i{border-color:#bbb}
-html[data-theme=light] .contact-row{border-bottom-color:#ccc}
-html[data-theme=light] .step-icon{border-color:#d9a0a6}`,
+    light: `html[data-theme=light]{--bg:#f6f1e9;--panel:#fff;--text:#17130e;--muted:#6a6155;--acc:#8f6a2c;--line:rgba(23,19,14,.16)}
+html[data-theme=light] .hero-word{-webkit-text-stroke-color:rgba(143,106,44,.3)}
+html[data-theme=light] .hero-cta .button{color:#fff}
+html[data-theme=light] .ps-card:hover{box-shadow:0 18px 40px rgba(0,0,0,.1)}`,
   },
 }
 
