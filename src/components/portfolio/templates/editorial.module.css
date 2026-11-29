@@ -566,7 +566,7 @@
    unchanged, so customer palettes, fonts, RTL and the builder keep working.
    ===================================================================== */
 .emk { counter-reset: emk-sec; }
-.emk__container { width: min(1240px, 100% - 3rem); }
+.emk__container { width: min(1640px, 100% - clamp(3rem, 7vw, 8rem)); }
 .emk__header { background: var(--emk-bg); backdrop-filter: none; border-bottom: 3px double var(--emk-line-strong); }
 .emk__header-inner { padding-block: 1.15rem; }
 .emk__brand { font-size: 1.6rem; letter-spacing: -0.01em; }
