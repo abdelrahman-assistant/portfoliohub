@@ -294,7 +294,7 @@ export function EditorialMarketingTemplate({
 
   const heroSection = byType('hero')
   const heroContent = (heroSection?.content || {}) as Record<string, any>
-  const [heroFirst, heroRest] = splitName(pick(heroContent.name) || pick(heroContent.title) || displayName)
+  const [heroFirst, heroRest] = splitName(pick(heroContent.name) || displayName || pick(heroContent.title))
   const heroTitle = pick(heroContent.jobTitle) || profileTitle
   const heroIntro = pick(heroContent.description) || profileBio
   const heroBackground = safeUrl(heroContent.backgroundImage)
