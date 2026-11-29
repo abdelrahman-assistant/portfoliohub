@@ -606,7 +606,7 @@ function renderHtmlTemplateBase(
       .join('')
     const tokens: Record<string, string> = {
       ...common,
-      BRAND_TOP: `<span${F('profile.professionalTitle')} style="display:inline;color:inherit;font-weight:inherit">${esc(title || name)}</span>`,
+      BRAND_TOP: `<span${F('profile.displayName')} style="display:inline;color:inherit;font-weight:inherit">${esc(name || title)}</span>`,
       BRAND_TOP_SUB: esc(l.portfolio),
       HERO_BIGWORD: esc(heroWord1 || name || ' '),
       ROLE_LINES: title ? `<span${F('profile.professionalTitle')}>${esc(titleLine1)}${titleLine2 ? `<br>${esc(titleLine2)}` : ''}</span>` : '',
