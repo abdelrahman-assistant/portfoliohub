@@ -681,11 +681,11 @@ export function renderHtmlTemplate(
   let out = html.replace(/<html /, `<html data-theme="${theme}" `)
   {
     const styles = '<style id="ph-wrap">div,h1,h2,h3,h4,h5,p,li,a,span,small,strong,blockquote,figcaption,td{overflow-wrap:anywhere;word-break:break-word}</style>' + (css ? `<style id="ph-theme">${css}</style>` : '') +
-      (withToggle ? '<style>.ph-tt{position:fixed;z-index:50;bottom:18px;inset-inline-end:18px;width:34px;height:34px;border-radius:50%;border:1px solid currentColor;background:transparent;color:inherit;font-size:15px;cursor:pointer;opacity:.8}</style>' : '')
+      (withToggle ? '<style>.ph-tt{position:fixed;z-index:50;top:12px;inset-inline-end:12px;width:34px;height:34px;border-radius:50%;border:1px solid currentColor;background:transparent;color:inherit;font-size:15px;cursor:pointer;opacity:.8}</style>' : '')
     out = out.includes('</head>') ? out.replace('</head>', `${styles}</head>`) : styles + out
   }
   if (withToggle) {
-    const script = `<button class="ph-tt" type="button" aria-label="Toggle theme" onclick="var d=document.documentElement;var n=d.getAttribute('data-theme')==='dark'?'light':'dark';d.setAttribute('data-theme',n);try{localStorage.setItem('${key}',n)}catch(e){}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.4v2.2M12 19.4v2.2M4.4 4.4l1.6 1.6M18 18l1.6 1.6M2.4 12h2.2M19.4 12h2.2M4.4 19.6l1.6-1.6M18 6l1.6-1.6"/></svg></button><script>try{var s=localStorage.getItem('${key}');if(s==='light'||s==='dark')document.documentElement.setAttribute('data-theme',s)}catch(e){}</script>`
+    const script = `<style>[dir=rtl] .talk,[dir=rtl] .available{margin-inline-end:46px}</style><button class="ph-tt" type="button" aria-label="Toggle theme" onclick="var d=document.documentElement;var n=d.getAttribute('data-theme')==='dark'?'light':'dark';d.setAttribute('data-theme',n);try{localStorage.setItem('${key}',n)}catch(e){}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.4v2.2M12 19.4v2.2M4.4 4.4l1.6 1.6M18 18l1.6 1.6M2.4 12h2.2M19.4 12h2.2M4.4 19.6l1.6-1.6M18 6l1.6-1.6"/></svg></button><script>try{var s=localStorage.getItem('${key}');if(s==='light'||s==='dark')document.documentElement.setAttribute('data-theme',s)}catch(e){}</script>`
     out = out.includes('</body>') ? out.replace('</body>', `${script}</body>`) : out + script
   }
   return out
