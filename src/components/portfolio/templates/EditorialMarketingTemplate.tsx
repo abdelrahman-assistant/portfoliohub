@@ -807,7 +807,7 @@ export function EditorialMarketingTemplate({
                   >
                     {c.label}
                     {c.href.startsWith('#') ? (
-                      <ArrowRight size={16} className="rtl:-scale-x-100" aria-hidden="true" />
+                      <ArrowRight size={16} className={styles['emk__arrow']} aria-hidden="true" />
                     ) : (
                       <ExternalLink size={16} aria-hidden="true" />
                     )}
@@ -934,7 +934,7 @@ export function EditorialMarketingTemplate({
                             <Link href={p.href} onClick={(e) => { if (preview) e.preventDefault() }} aria-label={`${p.mainLabel}: ${p.title}`}
                               className={styles['emk__project-link']}>
                               {p.mainLabel}
-                              <ArrowRight size={15} className="rtl:-scale-x-100" aria-hidden="true" />
+                              <ArrowRight size={15} className={styles['emk__arrow']} aria-hidden="true" />
                             </Link>
                           ) : (
                             <a href={p.href} target="_blank" rel="noreferrer" onClick={(e) => { if (preview) e.preventDefault() }} aria-label={`${p.mainLabel}: ${p.title}`}
@@ -1302,7 +1302,7 @@ export function EditorialMarketingTemplate({
                           {pick(card?.linkLabel) ? (
                             <span className={styles['emk__project-link']}>
                               {pick(card.linkLabel)}
-                              <ArrowRight size={15} className="rtl:-scale-x-100" aria-hidden="true" />
+                              <ArrowRight size={15} className={styles['emk__arrow']} aria-hidden="true" />
                             </span>
                           ) : null}
                         </a>

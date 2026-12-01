@@ -656,7 +656,7 @@ const THEME_CSS: Record<string, Record<'light' | 'dark', string>> = {
   },
   rayhan: {
     dark: '',
-    light: `html[data-theme=light]{--bg:#f6f1e9;--panel:#fff;--text:#17130e;--muted:#6a6155;--acc:#8f6a2c;--line:rgba(23,19,14,.16)}
+    light: `html[data-theme=light]{--bg:#f6f1e9;--panel:#fff;--text:#17130e;--muted:#6a6155;--acc:#7a5a22;--line:rgba(23,19,14,.16)}
 html[data-theme=light] .hero-word{-webkit-text-stroke-color:rgba(143,106,44,.3)}
 html[data-theme=light] .hero-cta .button{color:#fff}
 html[data-theme=light] .ps-card:hover{box-shadow:0 18px 40px rgba(0,0,0,.1)}`,

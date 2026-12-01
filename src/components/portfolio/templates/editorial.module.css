@@ -28,6 +28,11 @@
   isolation: isolate;
 }
 
+/* The arrow glyph follows the template's own direction. The document <html>
+   may still be RTL (app default language) while this template renders LTR. */
+.emk__arrow { flex: 0 0 auto; }
+.emk[dir='rtl'] .emk__arrow { transform: scaleX(-1); }
+
 .emk a { color: inherit; text-decoration: none; }
 .emk button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
 .emk ul { list-style: none; margin: 0; padding: 0; }
@@ -669,7 +674,9 @@
 @media (max-width: 640px) {
   .emk__hero { padding-block: 3rem 3rem; }
   .emk__section { padding-block: 3.5rem; }
-  .emk__portrait-wrap { padding: 0 12px 12px 0; }
+  .emk__portrait-wrap { padding: 0 16px 16px 0; }
+  /* keep the offset frame inside the viewport: the hero clips its overflow */
+  .emk__portrait::before { inset: 10px -10px -10px 10px; }
   .emk__project-grid { grid-template-columns: 1fr; }
 }
 .emk[dir='rtl'] .emk__name, .emk[dir='rtl'] .emk__section-title, .emk[dir='rtl'] .emk__footer-title { letter-spacing: 0; line-height: 1.25; }
