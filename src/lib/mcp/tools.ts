@@ -18,6 +18,8 @@ import {
   checkPublishable,
   publishProfile,
   unpublishProfile,
+  createProjectPage,
+  updateProjectPage,
   deleteProjectPage,
 } from '@/lib/actions/portfolio'
 
@@ -56,6 +58,147 @@ function publicUrl(username: string) {
   return `${getAppUrl().replace(/\/+$/, '')}/u/${username}`
 }
 
+// ---- project pages ---------------------------------------------------------
+
+/** A portfolio has two kinds of project rows, both stored in project_pages:
+ *  cards (show_in_projects true) are the tiles in the home-page Projects
+ *  section, pages (show_in_projects false) are standalone case-study pages
+ *  with their own URL. Standalone pages are a paid-plan feature. */
+function projectsOf(profile: any): any[] {
+  return Array.isArray(profile?.projectPages) ? profile.projectPages : []
+}
+
+function isCard(p: any) {
+  return p?.showInProjects !== false
+}
+
+function pagePublicUrl(profile: any, slug: string) {
+  return `${publicUrl(profile.username)}/projects/${slug}`
+}
+
+function normalizeSlug(value: unknown) {
+  return String(value || '')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 80)
+}
+
+function findCard(profile: any, ref: { project_id?: string; project_title?: string }) {
+  const id = String(ref.project_id || '').trim()
+  const title = String(ref.project_title || '').trim().toLowerCase()
+  if (!id && !title) return null
+  const cards = projectsOf(profile).filter(isCard)
+  return cards.find((c) => (id ? c.id === id : String(c.title || '').trim().toLowerCase() === title)) || null
+}
+
+function findPage(profile: any, ref: { page_id?: string; page_slug?: string }) {
+  const id = String(ref.page_id || '').trim()
+  const slug = normalizeSlug(ref.page_slug)
+  if (!id && !slug) return null
+  return projectsOf(profile).find((p) => !isCard(p) && (id ? p.id === id : normalizeSlug(p.slug) === slug)) || null
+}
+
+/** Send a stored project row back through updatePortfolio exactly as the
+ *  builder does: the projects array is the full set, so omitted rows are
+ *  deleted, and a card's page link lives in its content. */
+function carryProject(p: any) {
+  return {
+    ...p,
+    linkType: (p.content as any)?.linkType || 'none',
+    linkedPageSlug: (p.content as any)?.linkedPageSlug || null,
+    items: (p.items || []).map((i: any) =>
+      i.type === 'page_link' ? { ...i, linkType: 'page', linkedPageSlug: i.externalUrl, linkLabel: i.title } : i,
+    ),
+  }
+}
+
+function cardLink(p: any): { type: string; slug: string } {
+  const type = String(p?.linkType || (p?.content as any)?.linkType || 'none').toLowerCase()
+  const slug = String(p?.linkedPageSlug || (p?.content as any)?.linkedPageSlug || '')
+  return { type, slug }
+}
+
+function itemView(i: any) {
+  return {
+    id: i.id,
+    type:
+      i.type === 'page_link' ? 'page' : i.type === 'external_text' ? 'text' : i.type === 'external_image' ? 'image' : 'link',
+    title: i.title,
+    text: i.type === 'external_text' ? i.textContent : null,
+    url: i.type === 'page_link' ? null : i.externalUrl,
+    image_url: i.imageUrl,
+    page_slug: i.type === 'page_link' ? i.externalUrl : null,
+    order: i.sortOrder,
+  }
+}
+
+function pageView(profile: any, page: any) {
+  const linked = projectsOf(profile).filter((c) => {
+    if (!isCard(c)) return false
+    const link = cardLink(c)
+    return link.type === 'page' && normalizeSlug(link.slug) === normalizeSlug(page.slug)
+  })
+  return {
+    id: page.id,
+    title: page.title,
+    slug: page.slug,
+    url: pagePublicUrl(profile, page.slug),
+    is_published: page.isPublished !== false,
+    description: page.description,
+    cover_image: page.coverImage,
+    tags: page.tags || [],
+    gallery: page.gallery || [],
+    display_mode: page.displayMode || 'grid',
+    show_back_button: page.showBackButton !== false,
+    back_button_label: page.backButtonLabel,
+    linked_cards: linked.map((c) => ({ id: c.id, title: c.title, button_label: c.linkLabel })),
+    items: (page.items || []).map(itemView),
+  }
+}
+
+const FILE_ICONS = ['generic', 'pdf', 'sheet', 'doc', 'folder']
+
+/** One block from the AI's compact shape into the row shape the builder stores. */
+function toPageItem(it: any, index: number) {
+  const kind = String(it?.type || 'text').toLowerCase()
+  const title = it?.title ? String(it.title).slice(0, 200) : null
+  const order = Number.isFinite(it?.order) ? Number(it.order) : index
+  if (kind === 'page') {
+    const slug = normalizeSlug(it?.page_slug)
+    if (!slug) fail(`Item ${index + 1}: page_slug is required when type is "page"`)
+    return { linkType: 'page', linkedPageSlug: slug, linkLabel: title || slug, sortOrder: order }
+  }
+  if (kind === 'text') {
+    const text = String(it?.text || '').trim()
+    if (!text) fail(`Item ${index + 1}: text is required when type is "text"`)
+    return { type: 'external_text', textContent: text, title, sortOrder: order }
+  }
+  if (kind === 'image') {
+    const imageUrl = String(it?.image_url || '').trim()
+    if (!imageUrl) fail(`Item ${index + 1}: image_url is required when type is "image"`)
+    return { type: 'external_image', imageUrl, title, textContent: it?.text ? String(it.text) : null, sortOrder: order }
+  }
+  const url = String(it?.url || '').trim()
+  if (!url) fail(`Item ${index + 1}: url is required when type is "${kind}"`)
+  if (kind === 'file') {
+    const icon = FILE_ICONS.includes(String(it?.file_type || '')) ? String(it.file_type) : 'generic'
+    return { type: 'external_link', externalUrl: url, iconType: icon, title, sortOrder: order }
+  }
+  return { type: 'external_link', externalUrl: url, title, sortOrder: order }
+}
+
+/** A stored block mapped back to what toPageItem accepts, so append keeps the
+ *  existing list (the save rewrites every item row for the page). */
+function fromStoredItem(i: any) {
+  if (i.type === 'page_link') return { linkType: 'page', linkedPageSlug: i.externalUrl, linkLabel: i.title }
+  if (i.type === 'external_image') return { type: 'external_image', imageUrl: i.imageUrl, title: i.title, textContent: i.textContent }
+  if (i.type === 'external_text') return { type: 'external_text', textContent: i.textContent, title: i.title }
+  const isFile = FILE_ICONS.includes(String(i.textContent || ''))
+  return { type: 'external_link', externalUrl: i.externalUrl, title: i.title, ...(isFile ? { iconType: i.textContent } : {}) }
+}
+
 function summarize(profile: any) {
   const home = homeOf(profile)
   return {
@@ -76,13 +219,20 @@ function summarize(profile: any) {
     })),
     projects: (profile.projectPages || []).map((p: any) => ({
       id: p.id,
+      kind: p.showInProjects === false ? 'page' : 'card',
       title: p.title,
       slug: p.slug,
+      page_url: p.showInProjects === false ? pagePublicUrl(profile, p.slug) : null,
       description: p.description,
       cover_image: p.coverImage,
       tags: p.tags,
+      gallery: p.gallery,
       link_url: p.externalLink,
       link_label: p.linkLabel,
+      link_type: (p.content as any)?.linkType || 'none',
+      linked_page_slug: (p.content as any)?.linkedPageSlug || null,
+      display_mode: p.displayMode || 'grid',
+      is_published: p.isPublished !== false,
       show_in_projects: p.showInProjects,
       sort_order: p.sortOrder,
       items: (p.items || []).map((i: any) => ({
@@ -124,8 +274,11 @@ function guide(ent: { isFree: boolean }, limits: Json) {
       '2. Ask the customer for what is missing (name, title, bio, experience, education, skills, services, projects, links, photo). Use only facts they give you. Do not invent employers, dates, clients or numbers.',
       '3. get_section_schema for a section type before writing it. Content is validated strictly: plain text only (no HTML), https/mailto/tel URLs.',
       '4. save_sections / update_profile / save_project. Show the customer a short summary of what changed.',
-      '5. check_publish, then publish_portfolio ONLY when the customer asks to publish. Never publish on your own.',
+      '5. For a full case-study page: create_project_page, then save_project_page_items for the blocks inside it, then link_project_card_to_page so a card on the home page opens it.',
+      '6. check_publish, then publish_portfolio ONLY when the customer asks to publish. Never publish on your own.',
     ],
+    project_pages:
+      'Two kinds of project row exist, and get_portfolio marks each with kind. A "card" (show_in_projects true) is a tile in the home-page Projects section; it can point at an external link or at one of the customer\'s own pages. A "page" (show_in_projects false) is a standalone page at /u/<username>/projects/<slug> that holds content blocks (text, image, link, file, links to other pages) and is only reachable when a card links to it or the customer shares the URL. Standalone pages are a paid-plan feature; on the free plan only cards exist. Tools: get_project_page, create_project_page, update_project_page, save_project_page_items, link_project_card_to_page, delete_project_page.',
     languages:
       'Text fields are bilingual {en, ar}. Fill the language(s) the customer uses; set appearance.defaultLanguage to "ar", "en" or "both". Write Arabic naturally, not translated word by word.',
     templates: TEMPLATE_IDS,
@@ -508,14 +661,7 @@ export const TOOLS: ToolDef[] = [
 
       // updatePortfolio treats the projects list as the full set (omitted rows are
       // deleted), so send every existing row back exactly as the builder does.
-      const carry = (p: any) => ({
-        ...p,
-        linkType: (p.content as any)?.linkType || 'none',
-        linkedPageSlug: (p.content as any)?.linkedPageSlug || null,
-        items: (p.items || []).map((i: any) =>
-          i.type === 'page_link' ? { ...i, linkType: 'page', linkedPageSlug: i.externalUrl, linkLabel: i.title } : i,
-        ),
-      })
+      const carry = carryProject
       const nextItems =
         a.links !== undefined
           ? a.links.map((l: any, idx: number) => ({ type: 'external_link', title: l.title, externalUrl: l.url, sortOrder: idx }))
@@ -558,6 +704,214 @@ export const TOOLS: ToolDef[] = [
       const res: any = await deleteProjectPage(a.project_id)
       if (!res?.success) fail(res?.error || 'Delete failed')
       return { deleted: a.project_id }
+    },
+  },
+  {
+    name: 'get_project_page',
+    description:
+      'Read one standalone project page in full: its fields, public URL, the content blocks inside it and which project cards open it. Use page_id or page_slug.',
+    shape: {
+      page_id: z.string().optional(),
+      page_slug: z.string().optional().describe('The page\'s slug from get_portfolio'),
+    },
+    run: async (a) => {
+      const profile = await loadProfile()
+      const page = findPage(profile, a)
+      if (!page) fail('No project page matches that id or slug. Call get_portfolio to see the pages (kind "page").')
+      return pageView(profile, page)
+    },
+  },
+  {
+    name: 'create_project_page',
+    description:
+      'Create a standalone project page: a page with its own public URL (a case study, a full project write-up). Paid plans only. Returns the page with its URL. Then add content blocks with save_project_page_items, and point a project card at it with link_project_card_to_page so visitors can open it from the home page.',
+    shape: {
+      title: z.string().min(1).max(200),
+      slug: z.string().max(80).optional().describe('URL part: lowercase letters, digits and dashes. Defaults to the title.'),
+      description: z.string().max(2000).optional().describe('Short intro shown under the title'),
+      cover_image: z.string().optional().describe('URL from upload_image_from_url or list_images'),
+      tags: z.array(z.string().max(40)).max(12).optional(),
+    },
+    run: async (a) => {
+      const profile = await loadProfile()
+      const wanted = a.slug ? normalizeSlug(a.slug) : ''
+      if (wanted && projectsOf(profile).some((p) => normalizeSlug(p.slug) === wanted)) {
+        fail(`The slug "${wanted}" is already used by another project. Pick another slug.`)
+      }
+      const created: any = await createProjectPage(a.title)
+      if (!created?.success) fail(created?.error || 'Could not create the project page')
+      const id = created.projectPage?.id || created.id
+      if (!id) fail('The page was created but its id was not returned')
+      const patch: Json = {}
+      if (wanted) patch.slug = wanted
+      if (a.description !== undefined) patch.description = a.description
+      if (a.cover_image !== undefined) patch.coverImage = a.cover_image
+      if (a.tags !== undefined) patch.tags = a.tags
+      if (Object.keys(patch).length) {
+        const res: any = await updateProjectPage(id, patch)
+        if (!res?.success) fail(res?.error || 'Save failed')
+      }
+      const fresh = await loadProfile()
+      const page = projectsOf(fresh).find((p) => p.id === id)
+      if (!page) fail('The page was created but could not be read back')
+      return pageView(fresh, page)
+    },
+  },
+  {
+    name: 'update_project_page',
+    description:
+      'Update a standalone project page: title, slug (its public URL), description, cover image, tags, gallery, grid or list layout, back button and published state. Only the fields you pass change. Use save_project_page_items for the blocks inside the page.',
+    shape: {
+      page_id: z.string().optional(),
+      page_slug: z.string().optional().describe('The page\'s current slug, when you do not have its id'),
+      title: z.string().min(1).max(200).optional(),
+      slug: z.string().max(80).optional().describe('New URL part. Changes the public address of the page.'),
+      description: z.string().max(2000).optional().describe('Empty string clears it'),
+      cover_image: z.string().optional(),
+      tags: z.array(z.string().max(40)).max(12).optional(),
+      gallery: z.array(z.string()).max(60).optional().describe('Image URLs for the page gallery; replaces the list when given'),
+      display_mode: z.enum(['grid', 'list']).optional(),
+      show_back_button: z.boolean().optional(),
+      back_button_label: z.string().max(60).optional(),
+      is_published: z.boolean().optional().describe('false hides the page without deleting it'),
+    },
+    run: async (a) => {
+      const profile = await loadProfile()
+      const page = findPage(profile, a)
+      if (!page) fail('No project page matches that id or slug. Call get_portfolio to see the pages (kind "page").')
+      const patch: Json = {}
+      if (a.title !== undefined) patch.title = a.title
+      if (a.slug !== undefined) {
+        const next = normalizeSlug(a.slug)
+        if (!next) fail('That slug is empty once normalized; use letters, digits and dashes.')
+        if (projectsOf(profile).some((p) => p.id !== page.id && normalizeSlug(p.slug) === next)) {
+          fail(`The slug "${next}" is already used by another project.`)
+        }
+        patch.slug = next
+      }
+      if (a.description !== undefined) patch.description = a.description
+      if (a.cover_image !== undefined) patch.coverImage = a.cover_image
+      if (a.tags !== undefined) patch.tags = a.tags
+      if (a.gallery !== undefined) patch.gallery = a.gallery
+      if (a.display_mode !== undefined) patch.displayMode = a.display_mode
+      if (a.show_back_button !== undefined) patch.showBackButton = a.show_back_button
+      if (a.back_button_label !== undefined) patch.backButtonLabel = a.back_button_label
+      if (a.is_published !== undefined) patch.isPublished = a.is_published
+      if (!Object.keys(patch).length) fail('Nothing to update')
+      const res: any = await updateProjectPage(page.id, patch)
+      if (!res?.success) fail(res?.error || 'Save failed')
+      const fresh = await loadProfile()
+      const saved = projectsOf(fresh).find((p) => p.id === page.id)
+      if (!saved) fail('The page was saved but could not be read back')
+      return pageView(fresh, saved)
+    },
+  },
+  {
+    name: 'save_project_page_items',
+    description:
+      'Put content blocks inside a project page: text blocks, images, links, files (PDF, doc, sheet, folder icon) and links to another of the customer\'s pages. mode "append" adds them at the end (default); mode "replace" rewrites the whole list. Images must be URLs from upload_image_from_url or list_images, never base64.',
+    shape: {
+      page_id: z.string().optional(),
+      page_slug: z.string().optional(),
+      mode: z.enum(['append', 'replace']).optional().describe('append (default) keeps the existing blocks and adds these after them'),
+      items: z
+        .array(
+          z.object({
+            type: z.enum(['text', 'image', 'link', 'file', 'page']),
+            title: z.string().max(200).optional().describe('Heading for the block'),
+            text: z.string().max(4000).optional().describe('Body text (type "text") or caption (type "image")'),
+            url: z.string().optional().describe('https URL for type "link" or "file"'),
+            image_url: z.string().optional().describe('Image URL from upload_image_from_url or list_images (type "image")'),
+            page_slug: z.string().optional().describe('Slug of another page this block opens (type "page")'),
+            file_type: z.enum(['generic', 'pdf', 'sheet', 'doc', 'folder']).optional().describe('Icon for type "file"'),
+          }),
+        )
+        .min(1)
+        .max(40),
+    },
+    run: async (a) => {
+      const profile = await loadProfile()
+      const page = findPage(profile, a)
+      if (!page) fail('No project page matches that id or slug. Call get_portfolio to see the pages (kind "page").')
+      const incoming = (a.items || []).map(toPageItem)
+      const kept = a.mode === 'replace' ? [] : (page.items || []).map(fromStoredItem)
+      const items = [...kept, ...incoming]
+      if (items.length > 40) fail('A project page can hold at most 40 blocks')
+      for (const item of incoming) {
+        if (item.linkType === 'page') {
+          const target = findPage(profile, { page_slug: item.linkedPageSlug })
+          if (!target) fail(`No project page with slug "${item.linkedPageSlug}" to link to. Create it first.`)
+        }
+      }
+      const res: any = await updateProjectPage(page.id, { items })
+      if (!res?.success) fail(res?.error || 'Save failed')
+      const fresh = await loadProfile()
+      const saved = projectsOf(fresh).find((p) => p.id === page.id)
+      if (!saved) fail('The blocks were saved but the page could not be read back')
+      return pageView(fresh, saved)
+    },
+  },
+  {
+    name: 'link_project_card_to_page',
+    description:
+      'Make a project card (a tile in the home-page Projects section) open one of the customer\'s own project pages: the card\'s button then goes to that page instead of an external site. Give the card by id or title, and the page by slug. page_slug "none" removes the link again.',
+    shape: {
+      project_id: z.string().optional().describe('Card id from get_portfolio'),
+      project_title: z.string().optional().describe('Card title, when you do not have its id'),
+      page_slug: z.string().describe('Slug of the page to open, or "none" to unlink'),
+      button_label: z.string().max(60).optional().describe('Text on the card button, for example "View case study"'),
+    },
+    run: async (a) => {
+      const profile = await loadProfile()
+      const card = findCard(profile, a)
+      if (!card) fail('No project card matches that id or title. Call get_portfolio and use a row with kind "card".')
+      const raw = String(a.page_slug || '').trim().toLowerCase()
+      let link: Json
+      let page: any = null
+      if (raw === 'none' || raw === '') {
+        link = { linkType: 'none', linkedPageSlug: '' }
+      } else {
+        page = findPage(profile, { page_slug: raw })
+        if (!page) fail(`No project page with slug "${raw}". Create it with create_project_page first.`)
+        link = { linkType: 'page', linkedPageSlug: page.slug }
+      }
+      const projects = projectsOf(profile).map((p) => {
+        const row = carryProject(p)
+        if (p.id !== card.id) return row
+        return { ...row, ...link, ...(a.button_label !== undefined ? { linkLabel: a.button_label } : {}) }
+      })
+      await save(profile, { projects })
+      const fresh = await loadProfile()
+      const savedCard = projectsOf(fresh).find((p) => p.id === card.id)
+      return {
+        card: savedCard
+          ? {
+              id: savedCard.id,
+              title: savedCard.title,
+              link_type: cardLink(savedCard).type,
+              linked_page_slug: cardLink(savedCard).slug || null,
+              button_label: savedCard.linkLabel,
+              opens: cardLink(savedCard).type === 'page' ? pagePublicUrl(fresh, cardLink(savedCard).slug) : savedCard.externalLink,
+            }
+          : null,
+        page: page ? pageView(fresh, projectsOf(fresh).find((p) => p.id === page.id) || page) : null,
+      }
+    },
+  },
+  {
+    name: 'delete_project_page',
+    description: 'Delete one standalone project page and every card link that pointed at it. Ask the customer first; this cannot be undone.',
+    shape: {
+      page_id: z.string().optional(),
+      page_slug: z.string().optional(),
+    },
+    run: async (a) => {
+      const profile = await loadProfile()
+      const page = findPage(profile, a)
+      if (!page) fail('No project page matches that id or slug. Call get_portfolio to see the pages (kind "page").')
+      const res: any = await deleteProjectPage(page.id)
+      if (!res?.success) fail(res?.error || 'Delete failed')
+      return { deleted: page.id, slug: page.slug }
     },
   },
   {
@@ -624,4 +978,4 @@ export const TOOLS: ToolDef[] = [
 ]
 
 export const MCP_INSTRUCTIONS =
-  'Portfolio Hub builds a customer\'s public portfolio. Call get_portfolio_guide first, then get_portfolio. Use only facts the customer gives you, show them what you will change, and publish only when they ask. You can only reach this one customer\'s own portfolio.'
+  'Portfolio Hub builds a customer\'s public portfolio. Call get_portfolio_guide first, then get_portfolio. Use only facts the customer gives you, show them what you will change, and publish only when they ask. Project pages are standalone pages with their own URL: create them with create_project_page, fill them with save_project_page_items, and make a project card open one with link_project_card_to_page. Images are stored as files: use upload_image_from_url or create_upload_link, never base64. You can only reach this one customer\'s own portfolio.'

@@ -32,6 +32,13 @@ const playfair = Playfair_Display({
   variable: '--font-playfair',
 })
 
+/** The builder stores a file item's icon name in textContent; those values are
+ *  not prose and must never render as a paragraph. */
+const FILE_ICON_TEXT = ['generic', 'pdf', 'sheet', 'doc', 'folder']
+function isFileIconText(value: unknown): boolean {
+  return typeof value === 'string' && FILE_ICON_TEXT.includes(value)
+}
+
 function itemHref(
   username: string,
   item: any,
@@ -173,7 +180,14 @@ export function EditorialProjectDetail({
                   ) : null}
                   <div className={styles['emk__detail-card-body']}>
                     <h2>{t(item?.title) || item?.label || ''}</h2>
-                    {item?.description ? <p>{t(item.description)}</p> : null}
+                    {item?.description ? (
+                      <p>{t(item.description)}</p>
+                    ) : item?.textContent && !isFileIconText(item.textContent) ? (
+                      // Text blocks created outside the builder (AI/MCP) store
+                      // their body in textContent; a file item stores its icon
+                      // name there instead and must not print it.
+                      <p>{String(item.textContent)}</p>
+                    ) : null}
                     {mainHref ? (
                       <a
                         href={mainHref}
