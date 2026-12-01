@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 'use client'
 
+import { getAppUrl } from '@/lib/urls'
 import { useId, useState } from 'react'
 import { Languages, Moon, RotateCcw, Sun } from 'lucide-react'
 import { Input } from '@/components/ui/Input'
@@ -108,6 +109,8 @@ function Toggle({
     </button>
   )
 }
+
+const publicHost = (() => { try { return new URL(getAppUrl()).host } catch { return 'portfolio-hub.online' } })()
 
 export function ThemeSettings({ profile, updateProfile }: { profile: any, updateProfile: any }) {
   const { t } = useBuilderI18n()
@@ -218,7 +221,7 @@ export function ThemeSettings({ profile, updateProfile }: { profile: any, update
             className="mt-1 font-mono text-xs"
           />
           <p className="mt-1 truncate text-[10px] text-[var(--color-text-muted)]" dir="ltr">
-            portfoliohub.com/u/
+            {publicHost}/u/
             <span className="font-medium text-[var(--color-text-secondary)]">
               {profile.username || 'username'}
             </span>

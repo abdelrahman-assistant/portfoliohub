@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 'use client'
 
+import { getAppUrl } from '@/lib/urls'
 import { useState, useCallback, useMemo, useEffect, useRef, useDeferredValue } from 'react'
 import { flushSync } from 'react-dom'
 import {
@@ -1703,6 +1704,19 @@ export function BuilderClient({
       }
       return
     }
+    {
+      const homeSections: any[] = profile.pages?.[0]?.sections || []
+      const about = homeSections.find((s: any) => s.sectionType === 'about')
+      const aboutText = [about?.content?.biography?.en, about?.content?.biography?.ar, about?.content?.text?.en, about?.content?.text?.ar]
+        .some((v: any) => typeof v === 'string' && v.trim().length > 0)
+      const hasProjects = (profile.projectPages || []).length > 0
+      if (!aboutText && !hasProjects) {
+        const msg = locale === 'ar'
+          ? 'البورتفوليو لسه فاضي: مفيش نبذة عنك ولا مشاريع. الزائر هيشوف أقسام فاضية. تنشر برضه؟'
+          : 'Your portfolio is still empty: no About text and no projects. Visitors will see empty sections. Publish anyway?'
+        if (typeof window !== 'undefined' && !window.confirm(msg)) return
+      }
+    }
     setPublishState('publishing')
     const saved = await handleSaveChanges()
     if (!saved) {
@@ -1712,7 +1726,11 @@ export function BuilderClient({
     const res = await publishProfile()
     if (res.success) {
       setProfile((p: any) => ({ ...p, status: 'PUBLISHED', version: (res as any).version ?? p.version }))
-      toast('success', t('toasts.published'))
+      {
+        let liveUrl = ''
+        try { liveUrl = `${new URL(getAppUrl()).host}/u/${profile.username}` } catch { /* keep plain toast */ }
+        toast('success', liveUrl ? `${t('toasts.published')} ${liveUrl}` : t('toasts.published'))
+      }
       setPublishState('published')
       resetSoon()
     } else {

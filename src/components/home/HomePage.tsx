@@ -301,7 +301,7 @@ export function HomePage({
                 <span className="hx-chip c4">واتساب: وريني شغلك</span>
                 <span className="hx-chip c5" dir="ltr">work-old.zip</span>
                 <div className="hx-link">
-                  <div className="hx-url"><span className="hx-dot" /><bdi dir="ltr">portfoliohub/u/your-name</bdi></div>
+                  <div className="hx-url"><span className="hx-dot" /><bdi dir="ltr">portfolio-hub.online/u/your-name</bdi></div>
                   <div className="hx-card"><i className="hx-av" /><b /><b /><b className="s" /><div className="hx-tiles"><i /><i /><i /></div></div>
                 </div>
               </div>
@@ -316,7 +316,7 @@ export function HomePage({
                   <span className="video-dot red" aria-hidden="true" />
                   <span className="video-dot yellow" aria-hidden="true" />
                   <span className="video-dot green" aria-hidden="true" />
-                  <span className="video-url" dir="ltr">portfolio-hub.online/your-name</span>
+                  <span className="video-url" dir="ltr">portfolio-hub.online/u/your-name</span>
                 </div>
                 <div className="video-frame">
                   {videoOpen ? (
@@ -766,7 +766,7 @@ const CSS = `
 .ph-home .hero h1{margin:24px 0 0;font-family:var(--font-arabic);font-size:52px;font-weight:800;
   line-height:1.28;color:var(--text-primary);
 }
-.ph-home .hero h1 .h1-line{display:block;}
+.ph-home .hero h1 .h1-line{display:block;text-wrap:balance;}
 .ph-home .hero h1 .accent{color:var(--ph-gold);}
 .ph-home .hero .sub{margin:20px 0 0;max-width:660px;font-size:18px;line-height:1.9;color:var(--text-muted);
 }

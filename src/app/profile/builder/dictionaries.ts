@@ -494,7 +494,7 @@ const en: BuilderDictionary = {
   'templates.classicDesc': 'The default PortfolioHub template. Always available on every plan.',
   'templates.editorial': 'Editorial Marketing',
   'templates.editorialDesc':
-    'Magazine-style marketing layout with serif headlines and a warm burgundy palette.',
+    'Magazine-style marketing layout with serif headlines and a calm, light palette.',
   'templates.proBadge': 'Pro',
   'templates.currentBadge': 'Active',
   'templates.previewBadge': 'Preview',
@@ -1334,7 +1334,7 @@ const ar: BuilderDictionary = {
   'templates.classic': 'الكلاسيك',
   'templates.classicDesc': 'القالب الافتراضي لـ PortfolioHub. متاح في كل الخطط.',
   'templates.editorial': 'إيديتوريال ماركتنج',
-  'templates.editorialDesc': 'تصميم على طراز المجلات بعناوين سيريف ولوحة ألوان عنابية دافئة.',
+  'templates.editorialDesc': 'تصميم على طراز المجلات بعناوين سيريف ولوحة ألوان هادئة وفاتحة.',
   'templates.proBadge': 'برو',
   'templates.currentBadge': 'الحالي',
   'templates.previewBadge': 'معاينة',

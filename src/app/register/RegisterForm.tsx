@@ -35,8 +35,32 @@ export function RegisterForm() {
       })
       const data = await res.json().catch(() => null)
       if (!res.ok || !data?.ok) {
+        const f = data?.code === 'VALIDATION_ERROR' && data?.fields && typeof data.fields === 'object' ? (data.fields as Record<string, string>) : null
+        if (f) {
+          const ar = lang === 'ar'
+          const msgs: string[] = []
+          if (f.password) {
+            msgs.push(/common/i.test(f.password)
+              ? (ar ? 'كلمة المرور شائعة جدًا، اختر كلمة أصعب' : 'That password is too common, choose a stronger one')
+              : (ar ? 'كلمة المرور لازم تكون 8 أحرف على الأقل' : 'Password must be at least 8 characters'))
+          }
+          if (f.phone) msgs.push(ar ? 'رقم الموبايل غير صحيح، اكتبه بصيغة +201012345678' : 'Mobile number is not valid, use the format +201012345678')
+          if (f.email) msgs.push(ar ? 'البريد الإلكتروني غير صحيح' : 'Email address is not valid')
+          if (f.displayName || f.name) msgs.push(ar ? 'اكتب اسمك' : 'Please enter your name')
+          if (msgs.length > 0) {
+            setError(msgs.join(ar ? ' · ' : ' · '))
+            return
+          }
+        }
         setError(getFriendlyErrorMessage(data?.code ?? data?.message ?? 'REGISTER_FAILED', lang))
         return
+      }
+      try {
+        // New accounts open the builder in the language they signed up in.
+        document.cookie = `builder-locale=${lang === 'ar' ? 'ar' : 'en'}; path=/; max-age=31536000; samesite=lax`
+        window.localStorage.setItem('builder-locale', lang === 'ar' ? 'ar' : 'en')
+      } catch {
+        /* storage unavailable: builder falls back to its default */
       }
       router.push(getSafeRedirect(searchParams.get('redirect'), '/profile/builder'))
       router.refresh()
