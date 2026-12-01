@@ -11,15 +11,22 @@ export function HtmlProjectDetail({
   profile,
   projectPage,
   isFree,
+  preview,
 }: {
   templateId: HtmlTemplateId
   profile: any
   projectPage: any
   isFree?: boolean
+  /** Builder preview: links stay inert. */
+  preview?: boolean
 }) {
   const html = useMemo(
-    () => renderHtmlProjectPage(templateId, profile, Boolean(isFree), projectPage),
-    [templateId, profile, projectPage, isFree],
+    () => renderHtmlProjectPage(templateId, profile, Boolean(isFree), projectPage, { inert: Boolean(preview) }),
+    [templateId, profile, projectPage, isFree, preview],
   )
-  return <HtmlTemplateFrame html={html} title={String(projectPage?.title || profile?.displayName || 'Project')} />
+  return <HtmlTemplateFrame
+      html={html}
+      title={String(projectPage?.title || profile?.displayName || 'Project')}
+      onInlineEdit={preview ? () => {} : undefined}
+    />
 }

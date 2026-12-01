@@ -712,6 +712,7 @@ export function renderHtmlProjectPage(
   rawProfile: any,
   isFree: boolean,
   projectPage: any,
+  options: { inert?: boolean } = {},
 ): string {
   const full = renderHtmlTemplate(id, rawProfile, isFree, { editable: false })
   const lang: Lang = getPortfolioLang(rawProfile?.appearance) === 'ar' ? 'ar' : 'en'
@@ -759,7 +760,7 @@ export function renderHtmlProjectPage(
       ].filter(Boolean).join('')
       // A bare link item (e.g. "Visit Website") is a button, not an empty card.
       if (!media && !text && href && !extras.length && item?.type === 'external_link') {
-        return `<div class="ps-cta" style="grid-column:1/-1">${links}</div>`
+        return `<div class="ps-cta hero-cta" style="grid-column:1/-1">${links}</div>`
       }
       return `<article class="ps-card ps-proj">${media}<div class="ps-pbody">${title ? `<h3>${esc(title)}</h3>` : ''}${text ? `<p>${esc(text)}</p>` : ''}${links ? `<div class="hero-cta" style="margin-top:12px">${links}</div>` : ''}</div></article>`
     })
@@ -767,11 +768,14 @@ export function renderHtmlProjectPage(
   const title = firstText(lang, projectPage?.title)
   const desc = firstText(lang, projectPage?.description)
   const back = projectPage?.showBackButton !== false
-    ? `<a class="button ghost" href="${esc(home)}#projects" style="margin-bottom:18px;color:var(--ink)"><span style="transform:scaleX(${lang === 'ar' ? 1 : -1});display:inline-block">↗</span> ${esc(projectPage?.backButtonLabel || (lang === 'ar' ? 'العودة للبورتفوليو' : 'Back to Portfolio'))}</a>`
+    ? `<a class="button ghost" href="${esc(home)}#projects" style="margin-bottom:18px"><span style="transform:scaleX(${lang === 'ar' ? 1 : -1});display:inline-block">↗</span> ${esc(projectPage?.backButtonLabel || (lang === 'ar' ? 'العودة للبورتفوليو' : 'Back to Portfolio'))}</a>`
     : ''
   const empty = lang === 'ar' ? 'لا توجد عناصر في هذه الصفحة بعد.' : 'No projects on this page yet.'
-  const main = `<main><section class="wrap ps" id="project-top" style="margin-top:0">${back ? `<div>${back}</div>` : ''}<div class="ps-head"><h2>${esc(title)}</h2>${desc ? `<p>${esc(desc)}</p>` : ''}</div><div class="ps-grid ps-grid-proj">${cardHtml || `<p class="ps-text">${esc(empty)}</p>`}</div></section></main>`
+  const axelFix = id === 'axel' ? '<style>html[data-theme=dark] .button.ghost{color:var(--ink)}</style>' : ''
+  const main = `<main>${axelFix}<section class="wrap ps" id="project-top" style="margin-top:0"><div class="ps-head">${back ? `<div class="hero-cta" style="flex:0 0 100%">${back}</div>` : ''}<h2>${esc(title)}</h2>${desc ? `<p>${esc(desc)}</p>` : ''}</div><div class="ps-grid ps-grid-proj">${cardHtml || `<p class="ps-text">${esc(empty)}</p>`}</div></section></main>`
   let out = full.replace(/<main>[\s\S]*<\/main>/, () => main)
   out = out.replace(/href="#/g, `href="${esc(home)}#`)
+  // Builder preview: every link is inert (nothing navigates inside the frame).
+  if (options.inert) out = out.replace(/<a ([^>]*?)href="[^"]*"/g, '<a $1href="#"')
   return out
 }

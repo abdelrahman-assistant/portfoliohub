@@ -13,7 +13,6 @@ import { isHtmlTemplateId } from '@/lib/html-templates'
 import { toPublicProfile } from '@/lib/public-profile'
 import { stripLockedSectionsForFree } from '@/lib/free-sections'
 import { stripHiddenSections } from '@/lib/section-visibility'
-import { HtmlProjectDetail } from '@/components/portfolio/templates/HtmlProjectDetail'
 
 // Shared within a single request (metadata + page, one round trip).
 // Unpublished projects — or projects of unpublished/hidden portfolios —
@@ -162,11 +161,7 @@ export default async function ProjectPageDetail({ params }: { params: Promise<{ 
     <div style={{ fontFamily: `"${font}", system-ui, sans-serif` }}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: breadcrumbLd }} />
       <TrackBeacon username={username} eventType="project_view" projectSlug={slug} />
-      {htmlTemplateId && htmlProfile ? (
-        <HtmlProjectDetail templateId={htmlTemplateId} profile={htmlProfile} projectPage={projectPage} />
-      ) : (
-        <ProjectPageView profile={profile} projectPage={projectPage} />
-      )}
+      <ProjectPageView profile={profile} projectPage={projectPage} htmlProfile={htmlProfile} />
     </div>
   )
 }

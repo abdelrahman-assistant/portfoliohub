@@ -264,10 +264,12 @@ function ProjectPagePreview({
   profile,
   projectPage,
   templateOverride,
+  htmlProfile,
 }: {
   profile: any
   projectPage: any
   templateOverride?: TemplateId | null
+  htmlProfile?: any
 }) {
   // The public page and the builder preview intentionally render the exact
   // same component. The preview only disables navigation and lets the shared
@@ -279,6 +281,7 @@ function ProjectPagePreview({
         projectPage={projectPage}
         preview
         templateOverride={templateOverride}
+        htmlProfile={htmlProfile}
       />
     </div>
   )
@@ -5232,6 +5235,7 @@ case 'skills':
                     profile={profile}
                     projectPage={editingProjectPage}
                     templateOverride={previewTemplateId}
+                    htmlProfile={stablePreviewProfile}
                   />
                 ) : (
                   <LivePreview

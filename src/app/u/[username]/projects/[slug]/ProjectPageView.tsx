@@ -13,6 +13,8 @@ import {
   resolveImageDisplay,
 } from '@/lib/image-display'
 import { resolvePreviewTemplateId, type TemplateId } from '@/lib/templates'
+import { isHtmlTemplateId } from '@/lib/html-templates'
+import { HtmlProjectDetail } from '@/components/portfolio/templates/HtmlProjectDetail'
 import { EditorialProjectDetail } from '@/components/portfolio/templates/EditorialProjectDetail'
 import { isSectionVisible } from '@/lib/section-visibility'
 import { PortfolioFooter } from '@/components/portfolio/PortfolioFooter'
@@ -119,12 +121,15 @@ export function ProjectPageView({
   projectPage,
   preview = false,
   templateOverride,
+  htmlProfile,
 }: {
   profile: ProjectPageProfile
   projectPage: ProjectPageWithItems
   preview?: boolean
   /** Builder-only preview selection; never used by the public route. */
   templateOverride?: TemplateId | null
+  /** Public-profile shape for Axel/Rayhan (same data the home page uses). */
+  htmlProfile?: any
 }) {
   const appearance = profile.appearance || {}
   const persistedPageSlugs = new Set<string>(
@@ -132,8 +137,20 @@ export function ProjectPageView({
       .map((page) => (typeof page?.slug === 'string' ? page.slug : ''))
       .filter((slug): slug is string => Boolean(slug)),
   )
-  const editorialTemplate =
-    resolvePreviewTemplateId(appearance, templateOverride) === 'editorial-marketing'
+  const resolvedTemplate = resolvePreviewTemplateId(appearance, templateOverride)
+  // Axel / Rayhan: the detail page renders inside the portfolio's own HTML
+  // template (same header, theme and footer as the home page).
+  if (isHtmlTemplateId(resolvedTemplate)) {
+    return (
+      <HtmlProjectDetail
+        templateId={resolvedTemplate}
+        profile={htmlProfile ?? profile}
+        projectPage={projectPage}
+        preview={preview}
+      />
+    )
+  }
+  const editorialTemplate = resolvedTemplate === 'editorial-marketing'
   if (editorialTemplate) {
     return <EditorialProjectDetail profile={profile} projectPage={projectPage} preview={preview} />
   }
