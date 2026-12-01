@@ -1326,7 +1326,8 @@ export function BuilderClient({
     })
   }, [])
 
-  const handleSaveChanges = async (forceVersion?: number, stateOverride?: any): Promise<boolean> => {
+  const handleSaveChanges = async (forceVersion?: number, stateOverride?: any, opts?: { quiet?: boolean }): Promise<boolean> => {
+    const quiet = opts?.quiet === true
     if (saveStatus === 'saving') return false
 
     // Optional snapshot override: the template Apply flow must save a state
@@ -1343,7 +1344,7 @@ export function BuilderClient({
         for (const item of section.content?.items || []) {
           const problem = experienceDateError(item, locale)
           if (problem) {
-            toast('error', problem)
+            if (!quiet) toast('error', problem)
             return false
           }
         }
@@ -1351,7 +1352,7 @@ export function BuilderClient({
       if (section.sectionType === 'education') {
         for (const item of section.content?.items || []) {
           if (!pickLang(item.title, 'en') && !pickLang(item.title, 'ar')) {
-            toast('error', t('validation.educationTitleRequired'))
+            if (!quiet) toast('error', t('validation.educationTitleRequired'))
             return false
           }
         }
@@ -1477,7 +1478,7 @@ export function BuilderClient({
         setSavedSnapshot(getProfileSnapshot(savedProfile))
         setSaveStatus('saved')
         backoffRef.current = 0
-        toast('success', t('toasts.saved'))
+        if (!quiet) toast('success', t('toasts.saved'))
         return true
       } else if ((res as any).conflict) {
         setSaveStatus('error')
@@ -1485,16 +1486,34 @@ export function BuilderClient({
         return false
       } else {
         setSaveStatus('error')
-        toast('error', getFriendlyErrorMessage((res as any)?.code ?? res.error ?? 'SAVE_FAILED', locale))
+        if (!quiet) toast('error', getFriendlyErrorMessage((res as any)?.code ?? res.error ?? 'SAVE_FAILED', locale))
         return false
       }
     } catch (err: any) {
       console.error('Failed to save changes', err)
       setSaveStatus('error')
-      toast('error', getFriendlyErrorMessage('NETWORK_ERROR', locale))
+      if (!quiet) toast('error', getFriendlyErrorMessage('NETWORK_ERROR', locale))
       return false
     }
   }
+
+  // Server autosave: persist every 60s while there are unsaved changes,
+  // quietly (no toasts). Manual Save stays the primary path; a save already
+  // in flight simply skips the tick (handleSaveChanges guards 'saving').
+  const autosaveRef = useRef<{ dirty: boolean; save: typeof handleSaveChanges }>({
+    dirty: false,
+    save: handleSaveChanges,
+  })
+  autosaveRef.current.dirty = isDirty
+  autosaveRef.current.save = handleSaveChanges
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      if (autosaveRef.current.dirty) {
+        void autosaveRef.current.save(undefined, undefined, { quiet: true })
+      }
+    }, 60000)
+    return () => window.clearInterval(id)
+  }, [])
 
   // Apply a template (Pro feature). Saves ONLY the `appearance.template` key:
   // the payload above is the caller's own current state, so sections,
@@ -1851,8 +1870,15 @@ export function BuilderClient({
 
   // Deferred rendering is React's transition-backed mechanism: the form and
   // sidebar stay urgent while the (very large) template re-renders at lower
-  // priority. Combined with the memoized LivePreview, typing stays smooth.
+  // priority. On top of that, the preview profile is trailing-debounced: the
+  // template only re-renders after a 700ms typing pause, so typing never
+  // flickers the preview (and HTML-template iframes never reload mid-word).
   const deferredPreviewProfile = useDeferredValue(previewProfile)
+  const [stablePreviewProfile, setStablePreviewProfile] = useState(deferredPreviewProfile)
+  useEffect(() => {
+    const t = window.setTimeout(() => setStablePreviewProfile(deferredPreviewProfile), 700)
+    return () => window.clearTimeout(t)
+  }, [deferredPreviewProfile])
 
   // Click on a section in the left panel
   const handleSelectSection = (section: any) => {
@@ -5058,7 +5084,7 @@ case 'skills':
                     save/reload required. */}
                 <div className="flex-1 min-h-0">
                   <LivePreview
-                    profile={deferredPreviewProfile}
+                    profile={stablePreviewProfile}
                     isFree={isFreePlan}
                     onThemeChange={handlePreviewThemeChange}
                     templateOverride={previewTemplateId}
@@ -5076,7 +5102,7 @@ case 'skills':
                   />
                 ) : (
                   <LivePreview
-                    profile={deferredPreviewProfile}
+                    profile={stablePreviewProfile}
                     isFree={isFreePlan}
                     onThemeChange={handlePreviewThemeChange}
                     templateOverride={previewTemplateId}
@@ -5209,7 +5235,7 @@ case 'skills':
           profile={profile}
           isFree={isFreePlan}
           previewTemplateId={previewTemplateId}
-          previewProfile={deferredPreviewProfile}
+          previewProfile={stablePreviewProfile}
           isDirty={isDirty}
           saveStatus={saveStatus}
           showPanel={CARD_DIAGNOSTICS_PANEL_VISIBLE}

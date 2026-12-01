@@ -24,10 +24,15 @@ export function HtmlTemplateFrame({
   editRef.current = onInlineEdit
   const ref = useRef<HTMLIFrameElement | null>(null)
   const [height, setHeight] = useState(1200)
+  // The frame reloads when `html` changes. Keep the previous height and fade
+  // back in only once the new document has loaded, so a reload never shows a
+  // blank flash and never shifts the outer scroll position.
+  const [ready, setReady] = useState(false)
 
   useEffect(() => {
     const el = ref.current
     if (!el) return
+    setReady(false)
 
     const measure = () => {
       const doc = el.contentDocument
@@ -41,7 +46,11 @@ export function HtmlTemplateFrame({
     }
 
     const timers = [60, 250, 700, 1500, 3000].map((ms) => window.setTimeout(measure, ms))
-    el.addEventListener('load', measure)
+    const markReady = () => {
+      measure()
+      setReady(true)
+    }
+    el.addEventListener('load', markReady)
 
     let detach: (() => void) | null = null
     const wire = () => {
@@ -104,7 +113,7 @@ export function HtmlTemplateFrame({
       timers.forEach((t) => window.clearTimeout(t))
       window.clearTimeout(attach)
       observer?.disconnect()
-      el.removeEventListener('load', measure)
+      el.removeEventListener('load', markReady)
       el.removeEventListener('load', wire)
       window.clearTimeout(wireTimer)
       detach?.()
@@ -120,7 +129,12 @@ export function HtmlTemplateFrame({
       srcDoc={html}
       title={title || 'Portfolio'}
       className="block w-full border-0"
-      style={{ height, minHeight: 600 }}
+      style={{
+        height,
+        minHeight: 600,
+        opacity: ready ? 1 : 0,
+        transition: 'opacity .18s ease',
+      }}
       scrolling="no"
     />
   )
