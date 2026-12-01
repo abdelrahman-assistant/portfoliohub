@@ -29,6 +29,7 @@ import {
 import { NotificationBell } from '@/components/notifications/NotificationBell'
 import { AdminFcmRegistrar } from './AdminFcmRegistrar'
 import { AdminLangToggle } from './AdminLangToggle'
+import { AdminLogoutButton } from './AdminLogoutButton'
 import type { AdminLang } from '@/lib/admin-i18n'
 
 export interface NavItemDef {
@@ -100,6 +101,15 @@ export function AdminLayoutShell({
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [closeMobile])
+
+  // If the browser restores this page from its back/forward cache after logout, re-check the session.
+  useEffect(() => {
+    const onShow = (e: PageTransitionEvent) => {
+      if (e.persisted) window.location.reload()
+    }
+    window.addEventListener('pageshow', onShow)
+    return () => window.removeEventListener('pageshow', onShow)
+  }, [])
 
   const toggleCollapse = () => {
     setCollapsed((prev) => {
@@ -179,6 +189,7 @@ export function AdminLayoutShell({
           })}
         </nav>
 
+        <AdminLogoutButton lang={lang} variant={collapsed ? 'sidebar-collapsed' : 'sidebar'} />
         <button
           onClick={toggleCollapse}
           className="m-2 flex items-center justify-center gap-1 rounded-lg border border-[var(--color-border)] p-2 text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-text-primary)] transition-colors cursor-pointer"
@@ -257,6 +268,7 @@ export function AdminLayoutShell({
           <p className="text-xs text-[var(--color-text-muted)] truncate px-1">
             Signed in as <span className="font-medium text-[var(--color-text-primary)]">{userEmail}</span>
           </p>
+          <AdminLogoutButton lang={lang} variant="drawer" />
           <div className="flex gap-2">
             <Link
               href="/"
@@ -315,6 +327,7 @@ export function AdminLayoutShell({
             </button>
             <AdminLangToggle lang={lang} />
             <NotificationBell />
+            <AdminLogoutButton lang={lang} variant="header" />
           </div>
         </header>
 
