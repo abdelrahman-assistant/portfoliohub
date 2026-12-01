@@ -682,3 +682,10 @@
 .emk[dir='rtl'] .emk__name, .emk[dir='rtl'] .emk__section-title, .emk[dir='rtl'] .emk__footer-title { letter-spacing: 0; line-height: 1.25; }
 .emk[dir='rtl'] .emk__nav-link, .emk[dir='rtl'] .emk__btn, .emk[dir='rtl'] .emk__title, .emk[dir='rtl'] .emk__skill-pill, .emk[dir='rtl'] .emk__entry-org, .emk[dir='rtl'] .emk__entry-period, .emk[dir='rtl'] .emk__stat-label, .emk[dir='rtl'] .emk__eyebrow { letter-spacing: 0; text-transform: none; }
 .emk[dir='rtl'] .emk__portrait::before { inset: 16px 16px -16px -16px; }
+/* Arabic display type: the Latin serif has no Arabic coverage, so the browser
+   would fall back to a mismatched face with broken metrics. */
+.emk[dir='rtl'] .emk__name, .emk[dir='rtl'] .emk__section-title, .emk[dir='rtl'] .emk__footer-title, .emk[dir='rtl'] .emk__portrait-cap strong {
+  font-family: 'Cairo', 'Tahoma', system-ui, sans-serif; font-weight: 700;
+}
+.emk[dir='rtl'] .emk__portrait-cap, .emk[dir='rtl'] .emk__eyebrow, .emk[dir='rtl'] .emk__title { letter-spacing: 0; text-transform: none; }
+.emk__portrait-cap { max-width: 100%; overflow-wrap: anywhere; }
