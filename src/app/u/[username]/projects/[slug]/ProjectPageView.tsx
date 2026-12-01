@@ -19,6 +19,7 @@ import { PortfolioFooter } from '@/components/portfolio/PortfolioFooter'
 import { ProjectCardBody, ProjectCardMedia, ProjectFileIcon } from '@/components/portfolio/ProjectCard'
 import {
   getDynamicGridCols,
+  isProjectFileIconText,
   normalizeProjectCardVisual,
   normalizeProjectFileType,
   projectItemCardImageDisplay,
@@ -314,7 +315,7 @@ export function ProjectPageView({
                     />
                     <ProjectCardBody
                       title={item.title || (lang === 'ar' ? 'عنصر' : 'Project Item')}
-                      description={item.textContent}
+                      description={isProjectFileIconText(item.textContent) ? null : item.textContent}
                       links={renderItemLinks(item, meta)}
                       variant="list"
                     />
@@ -354,7 +355,7 @@ export function ProjectPageView({
                     />
                     <ProjectCardBody
                       title={item.title || (lang === 'ar' ? 'عنصر' : 'Project Item')}
-                      description={item.textContent}
+                      description={isProjectFileIconText(item.textContent) ? null : item.textContent}
                       links={renderItemLinks(item, meta)}
                       variant="grid"
                     />

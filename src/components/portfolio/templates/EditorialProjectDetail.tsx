@@ -17,6 +17,7 @@ import {
 } from '@/lib/image-display'
 import { ProjectFileIcon } from '@/components/portfolio/ProjectCard'
 import {
+  isProjectFileIconText,
   normalizeProjectCardVisual,
   normalizeProjectFileType,
   projectItemCardImageDisplay,
@@ -31,13 +32,6 @@ const playfair = Playfair_Display({
   display: 'swap',
   variable: '--font-playfair',
 })
-
-/** The builder stores a file item's icon name in textContent; those values are
- *  not prose and must never render as a paragraph. */
-const FILE_ICON_TEXT = ['generic', 'pdf', 'sheet', 'doc', 'folder']
-function isFileIconText(value: unknown): boolean {
-  return typeof value === 'string' && FILE_ICON_TEXT.includes(value)
-}
 
 function itemHref(
   username: string,
@@ -182,7 +176,7 @@ export function EditorialProjectDetail({
                     <h2>{t(item?.title) || item?.label || ''}</h2>
                     {item?.description ? (
                       <p>{t(item.description)}</p>
-                    ) : item?.textContent && !isFileIconText(item.textContent) ? (
+                    ) : item?.textContent && !isProjectFileIconText(item.textContent) ? (
                       // Text blocks created outside the builder (AI/MCP) store
                       // their body in textContent; a file item stores its icon
                       // name there instead and must not print it.

@@ -90,6 +90,14 @@ export function normalizeProjectCardVisual(value: unknown): ProjectCardVisual {
   return value === 'file-icon' || value === 'video' || value === 'none' ? value : 'image'
 }
 
+const FILE_ICON_TEXT = ['generic', 'pdf', 'sheet', 'doc', 'folder']
+
+/** The builder stores a file item's icon name in textContent. That value is
+ *  not prose: it must never render as a body paragraph on a project page. */
+export function isProjectFileIconText(value: unknown): boolean {
+  return typeof value === 'string' && FILE_ICON_TEXT.includes(value)
+}
+
 export function normalizeProjectFileType(value: unknown): ProjectFileType {
   return typeof value === 'string' && (PROJECT_FILE_TYPES as string[]).includes(value)
     ? (value as ProjectFileType)
