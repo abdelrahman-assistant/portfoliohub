@@ -9,6 +9,7 @@ import { resolveBuilderLocale } from '@/lib/actions/builder-locale'
 import { requireUser } from '@/lib/guards'
 import { getSubscriptionState } from '@/lib/subscriptions'
 import { getSetting } from '@/lib/settings'
+import { appBase } from '@/lib/mcp/core'
 
 export const metadata = {
   title: 'Portfolio Builder | PortfolioHub',
@@ -43,6 +44,7 @@ export default async function PortfolioBuilderPage() {
           initialSubscriptionState={sub?.state ?? 'NONE'}
           whatsappNumber={typeof whatsapp === 'string' ? whatsapp : ''}
           cvExternalProcessing={cvExternalProcessing}
+          mcpServerUrl={`${appBase()}/mcp`}
         />
       </ConfirmProvider>
     </BuilderI18nProvider>

@@ -750,3 +750,4 @@ export function validateProfileExtras(data: {
   }
   return out;
 }
+export const SECTION_CONTENT_SCHEMAS = contentByType;

@@ -11,7 +11,8 @@ import {
   Trophy, Star, Users, Briefcase, Heart, Zap, Target, Award,
   Clock, TrendingUp, Code, Layers, Rocket, PenTool, Sun, Moon,
   ArrowUp, BarChart3, LogOut, Languages, User, AlertTriangle, Lock, Save,
-  Copy, LayoutTemplate, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen
+  Copy, LayoutTemplate, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen,
+  Sparkles
 } from 'lucide-react'
 import Link from 'next/link'
 import {
@@ -61,6 +62,8 @@ import {
 import { ReorderButtons, sortableRowHandleClass } from './ui/ReorderButtons'
 import { LivePreview } from './LivePreview'
 import { TemplatePickerModal } from './TemplatePickerModal'
+import { getConnectedApps, revokeConnectedApp } from '@/lib/actions/mcp'
+import { mcpSetupPrompt } from '@/lib/mcp/setup-prompt'
 import { resolveTemplateId, type TemplateId } from '@/lib/templates'
 import { ProjectPageView } from '@/app/u/[username]/projects/[slug]/ProjectPageView'
 import {
@@ -915,16 +918,144 @@ function ProfileMenu({
   )
 }
 
+function AiConnectPanel({ serverUrl }: { serverUrl: string }) {
+  const { t } = useBuilderI18n()
+  const [open, setOpen] = useState(false)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const [data, setData] = useState<Awaited<ReturnType<typeof getConnectedApps>> | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [copied, setCopied] = useState<string | null>(null)
+  const [showConnect, setShowConnect] = useState(false)
+
+  useEffect(() => {
+    if (!open) return
+    const onDown = (e: MouseEvent) => {
+      if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false)
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [open])
+
+  useEffect(() => {
+    if (!open) return
+    getConnectedApps()
+      .then((d) => setData(d))
+      .catch(() => setData({ apps: [], recentCalls: [] }))
+  }, [open])
+
+  async function copy(text: string, key: string) {
+    await navigator.clipboard.writeText(text)
+    setCopied(key)
+    setTimeout(() => setCopied(null), 1500)
+  }
+
+  const apps = data?.apps ?? []
+  const hasApps = apps.length > 0
+  const connectInfoVisible = data !== null && (!hasApps || showConnect)
+
+  return (
+    <div ref={rootRef} className="relative">
+      <button
+        onClick={() => setOpen((v) => !v)}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-label={t('ai.connect')}
+        title={t('ai.connect')}
+        className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-md border border-[var(--color-border)] bg-transparent px-2.5 text-xs font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-text-primary)] transition-colors cursor-pointer"
+      >
+        <Sparkles className="h-3.5 w-3.5" />
+        <span className="hidden sm:inline">{t('ai.connect')}</span>
+      </button>
+      {open && (
+        <div
+          role="dialog"
+          aria-label={t('ai.title')}
+          className="absolute end-0 top-12 z-50 w-80 max-w-[calc(100vw-2rem)] rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] shadow-xl p-3"
+        >
+          <p className="text-xs font-bold text-[var(--color-text-primary)]">{t('ai.title')}</p>
+          {data === null && <p className="mt-2 text-xs text-[var(--color-text-muted)]">…</p>}
+          {data !== null && !hasApps && (
+            <p className="mt-2 text-xs text-[var(--color-text-muted)]" data-testid="ai-none">{t('ai.none')}</p>
+          )}
+          {hasApps && (
+            <ul className="mt-2 divide-y divide-[var(--color-border)]" data-testid="ai-apps">
+              {apps.map((a) => (
+                <li key={a.key} className="flex items-center justify-between gap-2 py-1.5 text-xs">
+                  <span className="min-w-0 truncate font-medium text-[var(--color-text-primary)]">
+                    {a.name}{a.kind === 'token' ? ` (${t('ai.personalToken')})` : ''}
+                  </span>
+                  <button
+                    disabled={busy}
+                    onClick={async () => {
+                      setBusy(true)
+                      try {
+                        await revokeConnectedApp(a.tokenId ? { tokenId: a.tokenId } : { clientIds: a.clientIds })
+                        setData(await getConnectedApps())
+                      } finally {
+                        setBusy(false)
+                      }
+                    }}
+                    className="shrink-0 rounded-md border border-[var(--color-danger)]/40 px-2 py-1 text-[11px] font-medium text-[var(--color-danger)] hover:bg-[var(--color-danger)]/10 cursor-pointer disabled:opacity-50"
+                  >
+                    {t('ai.disconnect')}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {hasApps && (
+            <button
+              onClick={() => setShowConnect((v) => !v)}
+              className="mt-2 text-[11px] font-medium text-[var(--color-primary)] hover:underline cursor-pointer"
+            >
+              {showConnect ? t('ai.hideConnect') : t('ai.connectAnother')}
+            </button>
+          )}
+          {connectInfoVisible && (
+            <div className="mt-2 space-y-2">
+              <p className="text-[11px] text-[var(--color-text-muted)]">{t('ai.hint')}</p>
+              <div className="flex items-center gap-1.5">
+                <code className="flex-1 overflow-x-auto rounded-md bg-[var(--color-surface-secondary)] px-2 py-1.5 text-[11px] text-[var(--color-text-primary)]" data-testid="ai-mcp-url">{serverUrl}</code>
+                <button
+                  onClick={() => copy(serverUrl, 'url')}
+                  className="shrink-0 rounded-md border border-[var(--color-border)] px-2 py-1.5 text-[11px] font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)] cursor-pointer"
+                >
+                  {copied === 'url' ? t('ai.copied') : t('ai.copy')}
+                </button>
+              </div>
+              <button
+                onClick={() => copy(mcpSetupPrompt(serverUrl), 'prompt')}
+                className="w-full rounded-md bg-[var(--color-primary)] px-2 py-2 text-xs font-semibold text-[var(--on-primary)] hover:opacity-90 cursor-pointer"
+              >
+                {copied === 'prompt' ? t('ai.copied') : t('ai.copyPrompt')}
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
 export function BuilderClient({
   initialProfile,
   initialSubscriptionState = 'NONE',
   whatsappNumber = '',
   cvExternalProcessing = false,
+  mcpServerUrl = '',
 }: {
   initialProfile: any
   initialSubscriptionState?: string
   whatsappNumber?: string
   cvExternalProcessing?: boolean
+  mcpServerUrl?: string
 }) {
   const { toast } = useToast()
   const { locale, dir, t, toggleLocale } = useBuilderI18n()
@@ -4925,6 +5056,8 @@ case 'skills':
 
         {/* Right: device switcher + account + actions */}
         <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+          <AiConnectPanel serverUrl={mcpServerUrl} />
+
           <button
             onClick={() => setTemplateModalOpen(true)}
             className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-md border border-[var(--color-border)] bg-transparent px-2.5 text-xs font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-secondary)] hover:text-[var(--color-text-primary)] transition-colors cursor-pointer"

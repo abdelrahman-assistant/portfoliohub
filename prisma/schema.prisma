@@ -1052,3 +1052,65 @@ model Announcement {
   @@map("announcements")
 }
 
+
+// ============================================================
+// AI CONNECTIONS (MCP): lets a customer connect their own Claude / ChatGPT
+// to their own Portfolio Hub account. Every token belongs to one user.
+// ============================================================
+
+model McpClient {
+  id           String   @id @default(uuid())
+  clientId     String   @unique @map("client_id")
+  clientName   String   @map("client_name")
+  redirectUris String[] @map("redirect_uris")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@map("mcp_clients")
+}
+
+model McpAuthCode {
+  id            String    @id @default(uuid())
+  codeHash      String    @unique @map("code_hash")
+  clientId      String    @map("client_id")
+  userId        String    @map("user_id")
+  redirectUri   String    @map("redirect_uri")
+  codeChallenge String    @map("code_challenge")
+  scope         String
+  expiresAt     DateTime  @map("expires_at")
+  consumedAt    DateTime? @map("consumed_at")
+  createdAt     DateTime  @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@map("mcp_auth_codes")
+}
+
+model McpToken {
+  id         String    @id @default(uuid())
+  tokenHash  String    @unique @map("token_hash")
+  kind       String
+  userId     String    @map("user_id")
+  clientId   String?   @map("client_id")
+  clientName String?   @map("client_name")
+  scope      String    @default("portfoliohub")
+  label      String?
+  expiresAt  DateTime? @map("expires_at")
+  revokedAt  DateTime? @map("revoked_at")
+  lastUsedAt DateTime? @map("last_used_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@map("mcp_tokens")
+}
+
+model McpToolCall {
+  id         String   @id @default(uuid())
+  userId     String   @map("user_id")
+  clientName String?  @map("client_name")
+  tool       String
+  ok         Boolean  @default(true)
+  detail     String?
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([userId, createdAt])
+  @@map("mcp_tool_calls")
+}
