@@ -1399,7 +1399,7 @@ export function EditorialMarketingTemplate({
                         className={styles['emk__footer-link']}
                         title={c.display || c.label}
                       >
-                        {c.display || c.label}
+                        {/^(mailto:|tel:)/.test(c.href || '') ? (c.display || c.label) : (c.label || c.display)}
                       </a>
                     </li>
                   ))}
@@ -1415,10 +1415,12 @@ export function EditorialMarketingTemplate({
                 Portfolio Hub
               </a>
             </p>
-            <button type="button" className={styles['emk__footer-top']} onClick={backToTop}>
-              {L.backToTop}
-              <ArrowUp size={15} aria-hidden="true" />
-            </button>
+            {!showScrollTop && (
+              <button type="button" className={styles['emk__footer-top']} onClick={backToTop}>
+                {L.backToTop}
+                <ArrowUp size={15} aria-hidden="true" />
+              </button>
+            )}
           </div>
         </div>
       </footer>

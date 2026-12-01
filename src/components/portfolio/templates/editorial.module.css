@@ -689,3 +689,19 @@
 }
 .emk[dir='rtl'] .emk__portrait-cap, .emk[dir='rtl'] .emk__eyebrow, .emk[dir='rtl'] .emk__title { letter-spacing: 0; text-transform: none; }
 .emk__portrait-cap { max-width: 100%; overflow-wrap: anywhere; }
+
+/* footer polish: balanced columns, aligned bar, fixed buttons never cover the copyright */
+.emk__footer-grid { grid-template-columns: 1.6fr 1fr 1fr; gap: 2.5rem 3.5rem; align-items: start; }
+.emk__footer-bar { margin-top: 3rem; }
+.emk__footer-top { margin-top: 0; }
+.emk__footer-link { overflow-wrap: anywhere; }
+.emk__actions { inset-inline-start: auto; inset-inline-end: 1.25rem; }
+@media (max-width: 900px) {
+  .emk__footer-grid { grid-template-columns: 1fr 1fr; }
+  .emk__footer-grid > div:first-child { grid-column: 1 / -1; }
+}
+@media (max-width: 640px) {
+  .emk__footer { padding-block: 3rem 2rem; }
+  .emk__footer-grid { gap: 2rem 1.25rem; }
+  .emk__footer-bar { margin-top: 2rem; flex-direction: column; align-items: flex-start; gap: 0.4rem; padding-inline-end: 3.5rem; }
+}

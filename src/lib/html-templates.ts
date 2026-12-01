@@ -609,6 +609,25 @@ function renderHtmlTemplateBase(
     FOOTER_CONTACT: contacts.length + footerLinks.length > 0,
   }
 
+  const footNavItems = [{ href: '#home', label: l.home }, ...sec.navItems].slice(0, 7)
+  const contactHrefs = new Set(contacts.slice(0, 4).map((c) => c.href))
+  const footContactLinks = [
+    ...contacts.slice(0, 4).filter((c) => c.type !== 'location' || c.href).map((c) => `<a href="${esc(c.href)}">${esc(c.label)}</a>`),
+    ...footerLinks.filter((k: any) => !contactHrefs.has(k.href)).map((k: any) => `<a href="${esc(k.href)}">${esc(k.label)}</a>`),
+  ]
+  const footerCommon: Record<string, string> = {
+    SOCIAL_LINKS: contacts
+      .filter((c) => c.type !== 'email' && c.type !== 'phone' && c.type !== 'whatsapp')
+      .slice(0, 6)
+      .map((c) => `<a href="${esc(c.href)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(c.label)}">${esc(c.icon)}</a>`)
+      .join(' '),
+    FOOTER_NAV: footNavItems.map((n) => `<a href="${esc(n.href)}">${esc(n.label)}</a>`).join(''),
+    NAV_TITLE: esc(l.navigation),
+    CONTACT_TITLE: esc(l.contact),
+    FOOTER_CONTACT: footContactLinks.join(''),
+  }
+  flags.FOOTER_CONTACT = footContactLinks.length > 0
+
   if (id === 'rayhan') {
     const statsHtml = stats
       .map((s: any) => `<div class="metric"><strong>${esc(s.v)}</strong><span>${esc(s.n)}</span></div>`)
@@ -620,7 +639,8 @@ function renderHtmlTemplateBase(
       HERO_BIGWORD: esc(heroWord1 || name || ' '),
       ROLE_LINES: title ? `<span${F('profile.professionalTitle')}>${esc(titleLine1)}${titleLine2 ? `<br>${esc(titleLine2)}` : ''}</span>` : '',
       STATS: statsHtml,
-      FOOTER_TAGLINE: esc(tagline),
+      FOOTER_TAGLINE: esc(tagline || title),
+      ...footerCommon,
       FOOTER_LINKS: footerLinks.map((k: any) => `<a href="${esc(k.href)}" target="_blank" rel="noopener noreferrer">${esc(k.label)}</a>`).join(' · '),
       ROLE: esc(title || name),
       NAV_LINKS: [{ href: '#home', label: l.home }, ...sec.navItems].slice(0, 6).map((n) => `<a href="${esc(n.href)}">${esc(n.label)}</a>`).join(''),
@@ -642,15 +662,7 @@ function renderHtmlTemplateBase(
     HERO_WORD2: esc(heroWord2),
     INITIALS: esc(initials(name)),
     FOOTER_TAGLINE: esc(tagline || title),
-    SOCIAL_LINKS: contacts
-      .filter((c) => c.type !== 'email' && c.type !== 'phone' && c.type !== 'whatsapp')
-      .slice(0, 6)
-      .map((c) => `<a href="${esc(c.href)}" target="_blank" rel="noopener noreferrer">${esc(c.icon)}</a>`)
-      .join(' '),
-    FOOTER_NAV: navItems.map((n) => `<a href="${esc(n.href)}">${esc(n.label)}</a>`).join('<br>'),
-    NAV_TITLE: esc(l.navigation),
-    CONTACT_TITLE: esc(l.contact),
-    FOOTER_CONTACT: [...contacts.slice(0, 4).map((c) => `<a href="${esc(c.href)}">${esc(c.label)}</a>`), ...footerLinks.map((k: any) => `<a href="${esc(k.href)}">${esc(k.label)}</a>`)].join('<br>'),
+    ...footerCommon,
     CONTACT_ANCHOR: esc(sec.contactAnchor || '#home'),
     PRIMARY_MAILTO: esc((contacts.find((c) => c.type === 'email') ?? contacts[0])?.href ?? '#'),
   }
