@@ -659,6 +659,7 @@ const THEME_CSS: Record<string, Record<'light' | 'dark', string>> = {
     light: `html[data-theme=light]{--bg:#f6f1e9;--panel:#fff;--text:#17130e;--muted:#6a6155;--acc:#7a5a22;--line:rgba(23,19,14,.16)}
 html[data-theme=light] .hero-word{-webkit-text-stroke-color:rgba(143,106,44,.3)}
 html[data-theme=light] .hero-cta .button{color:#fff}
+html[data-theme=light] .hero-cta .button.ghost{color:var(--text);border-color:rgba(23,19,14,.28)}
 html[data-theme=light] .ps-card:hover{box-shadow:0 18px 40px rgba(0,0,0,.1)}`,
   },
 }
@@ -680,7 +681,7 @@ export function renderHtmlTemplate(
   let out = html.replace(/<html /, `<html data-theme="${theme}" `)
   {
     const styles = '<style id="ph-wrap">div,h1,h2,h3,h4,h5,p,li,a,span,small,strong,blockquote,figcaption,td{overflow-wrap:anywhere;word-break:break-word}</style>' + (css ? `<style id="ph-theme">${css}</style>` : '') +
-      (withToggle ? '<style>.ph-tt{position:fixed;z-index:50;top:12px;inset-inline-end:12px;width:34px;height:34px;border-radius:50%;border:1px solid currentColor;background:transparent;color:inherit;font-size:15px;cursor:pointer;opacity:.8}</style>' : '')
+      (withToggle ? '<style>.ph-tt{position:fixed;z-index:50;bottom:18px;inset-inline-end:18px;width:34px;height:34px;border-radius:50%;border:1px solid currentColor;background:transparent;color:inherit;font-size:15px;cursor:pointer;opacity:.8}</style>' : '')
     out = out.includes('</head>') ? out.replace('</head>', `${styles}</head>`) : styles + out
   }
   if (withToggle) {
