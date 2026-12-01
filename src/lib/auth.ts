@@ -3,6 +3,7 @@ import type { Prisma } from '@prisma/client'
 import bcrypt from 'bcryptjs'
 import crypto from 'crypto'
 import { SignJWT, jwtVerify } from 'jose'
+import { AsyncLocalStorage } from 'node:async_hooks'
 
 if (!process.env.JWT_SECRET) {
   throw new Error('JWT_SECRET environment variable is required')
@@ -215,7 +216,19 @@ export async function verifyUserEmail(userId: string) {
 // UTILITIES
 // ============================================================
 
+// An AI (MCP) connection acts as exactly one user. The MCP endpoint validates a
+// bearer token, then runs the tool inside runAsUser(user, ...). Every existing
+// server action reads getCurrentUser(), so all its checks (ownership, plan
+// limits, admin lock-out) apply unchanged. Nothing outside that callback sees it.
+type SessionUser = NonNullable<Awaited<ReturnType<typeof validateSession>>>
+const actingUser = new AsyncLocalStorage<SessionUser>()
+export function runAsUser<T>(user: SessionUser, fn: () => Promise<T>): Promise<T> {
+  return actingUser.run(user, fn)
+}
+
 export async function getCurrentUser() {
+  const acting = actingUser.getStore()
+  if (acting) return acting
   const { cookies } = await import('next/headers')
   const cookieStore = await cookies()
   const sessionToken = cookieStore.get('session_token')?.value
