@@ -1352,6 +1352,23 @@ export function BuilderClient({
       else window.localStorage.setItem(key, String(Math.round(w)))
     } catch { /* ignore */ }
   }, [])
+  // Track the window width and shrink saved panel widths to fit: a width saved
+  // on a large monitor must never crush the center preview on a smaller screen.
+  // The stored value is kept so widening the window restores the saved width.
+  const [builderWinW, setBuilderWinW] = useState(0)
+  useEffect(() => {
+    const onResize = () => setBuilderWinW(window.innerWidth)
+    onResize()
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
+  const fitPanelW = useCallback((w: number | null, min: number, max: number, other: number) => {
+    if (w == null || !builderWinW) return w
+    const room = builderWinW - other - 360
+    return Math.max(min, Math.min(Math.min(max, Math.max(min, room)), w))
+  }, [builderWinW])
+  const effLeftPanelW = fitPanelW(leftPanelW, 140, 480, rightPanelCollapsed ? 0 : (rightPanelW ?? 470))
+  const effRightPanelW = fitPanelW(rightPanelW, 280, 760, leftPanelCollapsed ? 0 : (leftPanelW ?? 200))
   const [builderDarkMode, setBuilderDarkMode] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false
     try {
@@ -5276,13 +5293,13 @@ case 'skills':
           <aside
             id="builder-left-panel"
             className={`hidden md:flex ${leftPanelW == null ? 'w-[200px]' : ''} relative shrink-0 flex-col border-e border-[var(--color-border)] bg-[var(--color-surface-secondary)] overflow-hidden`}
-            style={leftPanelW == null ? undefined : { width: leftPanelW, minWidth: leftPanelW }}
+            style={effLeftPanelW == null ? undefined : { width: effLeftPanelW, minWidth: effLeftPanelW }}
           >
             {renderLeftPanelContent()}
             <PanelResizeHandle
               edge="end"
               label={t('labels.resizeSections')}
-              current={leftPanelW}
+              current={effLeftPanelW}
               fallback={200}
               min={140}
               max={480}
@@ -5380,12 +5397,12 @@ case 'skills':
           <aside
             id="builder-right-panel"
             className={`hidden md:flex ${rightPanelW == null ? 'w-[320px] lg:w-[470px] lg:min-w-[470px]' : ''} relative min-w-0 shrink-0 flex-col border-s border-[var(--color-border)] bg-[var(--color-surface)] overflow-hidden`}
-            style={rightPanelW == null ? undefined : { width: rightPanelW, minWidth: rightPanelW }}
+            style={effRightPanelW == null ? undefined : { width: effRightPanelW, minWidth: effRightPanelW }}
           >
             <PanelResizeHandle
               edge="start"
               label={t('labels.resizeEditor')}
-              current={rightPanelW}
+              current={effRightPanelW}
               fallback={470}
               min={280}
               max={760}
