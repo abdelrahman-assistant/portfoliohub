@@ -95,6 +95,79 @@ import { ImageDeleteButton } from './ui/ImageDeleteButton'
 import { ImageDisplayControl } from './ui/ImageDisplayControl'
 import { CvImportModal } from './CvImportModal'
 
+/** Thin drag handle on a desktop panel's inner edge. Dragging toward the
+ *  preview narrows the panel (the preview gets the space); dragging away
+ *  widens it. Direction-aware (RTL), keyboard-operable, double-click resets. */
+function PanelResizeHandle({
+  edge, label, current, fallback, min, max, otherWidth, dir, onChange, onCommit,
+}: {
+  edge: 'start' | 'end'
+  label: string
+  current: number | null
+  fallback: number
+  min: number
+  max: number
+  otherWidth: number
+  dir: string
+  onChange: (w: number | null) => void
+  onCommit: (w: number | null) => void
+}) {
+  const drag = useRef<{ x: number; w: number } | null>(null)
+  const [active, setActive] = useState(false)
+  const sign = (edge === 'end' ? 1 : -1) * (dir === 'rtl' ? -1 : 1)
+  const clamp = (w: number) => {
+    const room = typeof window === 'undefined' ? max : window.innerWidth - otherWidth - 360
+    return Math.max(min, Math.min(Math.min(max, Math.max(min, room)), w))
+  }
+  const width = current ?? fallback
+  return (
+    <div
+      role="separator"
+      aria-orientation="vertical"
+      aria-label={label}
+      aria-valuemin={min}
+      aria-valuemax={max}
+      aria-valuenow={Math.round(width)}
+      tabIndex={0}
+      title={label}
+      data-panel-resize={edge}
+      onPointerDown={(e) => {
+        e.preventDefault()
+        ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
+        drag.current = { x: e.clientX, w: width }
+        setActive(true)
+      }}
+      onPointerMove={(e) => {
+        if (!drag.current) return
+        onChange(clamp(drag.current.w + (e.clientX - drag.current.x) * sign))
+      }}
+      onPointerUp={(e) => {
+        if (!drag.current) return
+        const w = clamp(drag.current.w + (e.clientX - drag.current.x) * sign)
+        drag.current = null
+        setActive(false)
+        onChange(w)
+        onCommit(w)
+      }}
+      onPointerCancel={() => { drag.current = null; setActive(false) }}
+      onDoubleClick={() => { onChange(null); onCommit(null) }}
+      onKeyDown={(e) => {
+        const step = e.shiftKey ? 48 : 16
+        let w: number | null = null
+        if (e.key === 'ArrowLeft') w = clamp(width - step * sign)
+        if (e.key === 'ArrowRight') w = clamp(width + step * sign)
+        if (e.key === 'Home') w = min
+        if (e.key === 'End') w = clamp(max)
+        if (w == null) return
+        e.preventDefault()
+        onChange(w)
+        onCommit(w)
+      }}
+      className={`absolute inset-y-0 ${edge === 'end' ? 'end-0' : 'start-0'} z-20 w-2 cursor-col-resize touch-none select-none transition-colors hover:bg-[var(--color-primary)]/30 focus-visible:bg-[var(--color-primary)]/40 focus-visible:outline-none ${active ? 'bg-[var(--color-primary)]/50' : ''}`}
+    />
+  )
+}
+
 function UploadOverlay({ active, label, progress }: { active: boolean; label: string; progress?: number }) {
   if (!active) return null
   const percent = Math.max(0, Math.min(100, Math.round(progress ?? 0)))
@@ -1262,6 +1335,23 @@ export function BuilderClient({
   // existing slide-over drawer / bottom sheet controls.
   const [leftPanelCollapsed, setLeftPanelCollapsed] = useState(false)
   const [rightPanelCollapsed, setRightPanelCollapsed] = useState(false)
+  // Drag-resizable desktop panels. null = use the stylesheet default width.
+  const [leftPanelW, setLeftPanelW] = useState<number | null>(null)
+  const [rightPanelW, setRightPanelW] = useState<number | null>(null)
+  useEffect(() => {
+    try {
+      const l = Number(window.localStorage.getItem('ph-builder-left-w'))
+      const r = Number(window.localStorage.getItem('ph-builder-right-w'))
+      if (l >= 140 && l <= 480) setLeftPanelW(l)
+      if (r >= 280 && r <= 760) setRightPanelW(r)
+    } catch { /* storage unavailable: defaults */ }
+  }, [])
+  const persistPanelW = useCallback((key: string, w: number | null) => {
+    try {
+      if (w == null) window.localStorage.removeItem(key)
+      else window.localStorage.setItem(key, String(Math.round(w)))
+    } catch { /* ignore */ }
+  }, [])
   const [builderDarkMode, setBuilderDarkMode] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false
     try {
@@ -5185,9 +5275,22 @@ case 'skills':
         {!leftPanelCollapsed && (
           <aside
             id="builder-left-panel"
-            className="hidden md:flex w-[200px] shrink-0 flex-col border-e border-[var(--color-border)] bg-[var(--color-surface-secondary)] overflow-hidden"
+            className={`hidden md:flex ${leftPanelW == null ? 'w-[200px]' : ''} relative shrink-0 flex-col border-e border-[var(--color-border)] bg-[var(--color-surface-secondary)] overflow-hidden`}
+            style={leftPanelW == null ? undefined : { width: leftPanelW, minWidth: leftPanelW }}
           >
             {renderLeftPanelContent()}
+            <PanelResizeHandle
+              edge="end"
+              label={t('labels.resizeSections')}
+              current={leftPanelW}
+              fallback={200}
+              min={140}
+              max={480}
+              otherWidth={rightPanelCollapsed ? 0 : (rightPanelW ?? 470)}
+              dir={dir}
+              onChange={setLeftPanelW}
+              onCommit={(w) => persistPanelW('ph-builder-left-w', w)}
+            />
           </aside>
         )}
 
@@ -5276,8 +5379,21 @@ case 'skills':
         {!rightPanelCollapsed && (
           <aside
             id="builder-right-panel"
-            className="hidden md:flex w-[320px] lg:w-[470px] lg:min-w-[470px] min-w-0 shrink-0 flex-col border-s border-[var(--color-border)] bg-[var(--color-surface)] overflow-hidden"
+            className={`hidden md:flex ${rightPanelW == null ? 'w-[320px] lg:w-[470px] lg:min-w-[470px]' : ''} relative min-w-0 shrink-0 flex-col border-s border-[var(--color-border)] bg-[var(--color-surface)] overflow-hidden`}
+            style={rightPanelW == null ? undefined : { width: rightPanelW, minWidth: rightPanelW }}
           >
+            <PanelResizeHandle
+              edge="start"
+              label={t('labels.resizeEditor')}
+              current={rightPanelW}
+              fallback={470}
+              min={280}
+              max={760}
+              otherWidth={leftPanelCollapsed ? 0 : (leftPanelW ?? 200)}
+              dir={dir}
+              onChange={setRightPanelW}
+              onCommit={(w) => persistPanelW('ph-builder-right-w', w)}
+            />
             {/* Only mount the desktop panel while the mobile sheet is closed:
                 the sheet renders the same form, so mounting both at once would
                 duplicate every field id in the document. */}
