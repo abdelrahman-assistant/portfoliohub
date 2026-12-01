@@ -3,21 +3,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { getConnectedApps, revokeConnectedApp, createPersonalToken } from '@/lib/actions/mcp'
+import { mcpSetupPrompt } from '@/lib/mcp/setup-prompt'
 
 type Apps = Awaited<ReturnType<typeof getConnectedApps>>
-
-function setupPrompt(url: string) {
-  return [
-    'Help me connect Portfolio Hub to this AI app, then build my portfolio. Go one step at a time.',
-    '',
-    `Server: Portfolio Hub MCP`,
-    `URL: ${url}`,
-    'Transport: Streamable HTTP (remote server, nothing to install).',
-    'Sign-in: OAuth. Register the client automatically (no client ID or secret needed). A Portfolio Hub sign-in page opens and I approve it.',
-    '',
-    'When connected, call get_portfolio_guide first, then get_portfolio. Ask me for my details (name, bio, experience, projects, links) and build my portfolio section by section. Show me what you will change before saving. Only publish when I say so.',
-  ].join('\n')
-}
 
 export function AiConnectClient({ serverUrl }: { serverUrl: string }) {
   const [data, setData] = useState<Apps | null>(null)
@@ -65,7 +53,7 @@ export function AiConnectClient({ serverUrl }: { serverUrl: string }) {
       <section className="mt-4 rounded-xl border border-gray-200 bg-white p-4">
         <h2 className="font-semibold">2. Setup prompt | رسالة جاهزة</h2>
         <p className="mt-1 text-sm text-gray-600">Paste this into the AI chat if it asks how to connect.</p>
-        <button onClick={() => copy(setupPrompt(serverUrl), 'prompt')} className="mt-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white">{copied === 'prompt' ? 'Copied' : 'Copy prompt | انسخ'}</button>
+        <button onClick={() => copy(mcpSetupPrompt(serverUrl), 'prompt')} className="mt-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white">{copied === 'prompt' ? 'Copied' : 'Copy prompt | انسخ'}</button>
       </section>
 
       <section className="mt-4 rounded-xl border border-gray-200 bg-white p-4">
