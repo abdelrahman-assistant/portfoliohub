@@ -20,6 +20,7 @@ import { isSectionVisible } from '@/lib/section-visibility'
 import { isPortfolioSectionRenderable } from '@/lib/portfolio-navigation'
 import { resolveProjectCardDestination } from '@/lib/project-card-links'
 import { stripLockedSectionsForFree } from '@/lib/free-sections'
+import { readProjectItemCards, isProjectFileIconText } from '@/lib/project-card-visuals'
 import { RAYHAN_HTML } from './html-templates/rayhan-html'
 import { AXEL_HTML } from './html-templates/axel-html'
 
@@ -696,5 +697,81 @@ export function renderHtmlTemplate(
     const script = `<style>[dir=rtl] .talk,[dir=rtl] .available{margin-inline-end:46px}</style><button class="ph-tt" type="button" aria-label="Toggle theme" onclick="var d=document.documentElement;var n=d.getAttribute('data-theme')==='dark'?'light':'dark';d.setAttribute('data-theme',n);try{localStorage.setItem('${key}',n)}catch(e){}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.4v2.2M12 19.4v2.2M4.4 4.4l1.6 1.6M18 18l1.6 1.6M2.4 12h2.2M19.4 12h2.2M4.4 19.6l1.6-1.6M18 6l1.6-1.6"/></svg></button><script>try{var s=localStorage.getItem('${key}');if(s==='light'||s==='dark')document.documentElement.setAttribute('data-theme',s)}catch(e){}</script>`
     out = out.includes('</body>') ? out.replace('</body>', `${script}</body>`) : out + script
   }
+  return out
+}
+
+// ------------------------------------------------------- project detail page
+/**
+ * A project detail page rendered INSIDE the portfolio's own HTML template:
+ * the template's header, theme, typography, buttons and footer are reused as
+ * is; only the hero + sections are replaced by the project page content.
+ * Header/footer anchors point back at the portfolio home (`/u/<name>#...`).
+ */
+export function renderHtmlProjectPage(
+  id: HtmlTemplateId,
+  rawProfile: any,
+  isFree: boolean,
+  projectPage: any,
+): string {
+  const full = renderHtmlTemplate(id, rawProfile, isFree, { editable: false })
+  const lang: Lang = getPortfolioLang(rawProfile?.appearance) === 'ar' ? 'ar' : 'en'
+  const username = typeof rawProfile?.username === 'string' ? rawProfile.username : ''
+  const home = `/u/${username}`
+  const cards = readProjectItemCards(projectPage?.content)
+  const items: any[] = Array.isArray(projectPage?.items) ? projectPage.items : []
+  const pageSlugs = new Set<string>(
+    (Array.isArray(rawProfile?.projectPages) ? rawProfile.projectPages : [])
+      .map((p: any) => (typeof p?.slug === 'string' ? p.slug : ''))
+      .filter(Boolean),
+  )
+  const viewLabel = lang === 'ar' ? 'عرض' : 'View'
+  const hrefFor = (item: any): string => {
+    const raw = typeof item?.externalUrl === 'string' ? item.externalUrl.trim() : ''
+    if (!raw) return ''
+    if (item.type === 'page_link') {
+      if (!/^[a-z0-9-]+$/i.test(raw) || !pageSlugs.has(raw)) return ''
+      return `${home}/projects/${encodeURIComponent(raw)}`
+    }
+    const r2 = raw.match(/^\/api\/files\/r2\/([a-zA-Z0-9_-]+)$/)
+    if (r2) return `/portfolio/viewer/${encodeURIComponent(r2[1])}`
+    return safeUrl(raw)
+  }
+  const cardHtml = items
+    .map((item, index) => {
+      const meta: any = cards[index] || {}
+      const title = firstText(lang, item?.title)
+      const text = isProjectFileIconText(item?.textContent) ? '' : firstText(lang, item?.textContent)
+      const img = safeUrl(item?.imageUrl)
+      const videoUrl = safeUrl(meta.videoUrl || (String(meta.videoType || '').startsWith('video/') ? item?.externalUrl : ''))
+      const href = videoUrl ? '' : hrefFor(item)
+      const extras = (Array.isArray(meta.links) ? meta.links : [])
+        .map((k: any) => ({ label: firstText(lang, k?.label), url: safeUrl(k?.url) }))
+        .filter((k: any) => k.url)
+      const media = videoUrl
+        ? `<div class="ps-cover"><video src="${esc(videoUrl)}" controls playsinline preload="metadata" style="width:100%;display:block"></video></div>`
+        : img && meta.cardVisual !== 'none' && meta.cardVisual !== 'file-icon'
+          ? `<div class="ps-cover"><img src="${esc(img)}" alt="${esc(title)}" loading="lazy"></div>`
+          : ''
+      const external = (u: string) => (u.startsWith('/') ? '' : ' target="_blank" rel="noopener noreferrer"')
+      const links = [
+        href ? `<a class="button" href="${esc(href)}"${item?.type === 'page_link' ? '' : external(href)}>${esc(meta.linkLabel || (item?.type === 'external_link' && title ? title : viewLabel))} <span>↗</span></a>` : '',
+        ...extras.map((k: any) => `<a class="button ghost" href="${esc(k.url)}"${external(k.url)}>${esc(k.label || k.url)} <span>↗</span></a>`),
+      ].filter(Boolean).join('')
+      // A bare link item (e.g. "Visit Website") is a button, not an empty card.
+      if (!media && !text && href && !extras.length && item?.type === 'external_link') {
+        return `<div class="ps-cta" style="grid-column:1/-1">${links}</div>`
+      }
+      return `<article class="ps-card ps-proj">${media}<div class="ps-pbody">${title ? `<h3>${esc(title)}</h3>` : ''}${text ? `<p>${esc(text)}</p>` : ''}${links ? `<div class="hero-cta" style="margin-top:12px">${links}</div>` : ''}</div></article>`
+    })
+    .join('')
+  const title = firstText(lang, projectPage?.title)
+  const desc = firstText(lang, projectPage?.description)
+  const back = projectPage?.showBackButton !== false
+    ? `<a class="button ghost" href="${esc(home)}#projects" style="margin-bottom:18px;color:var(--ink)"><span style="transform:scaleX(${lang === 'ar' ? 1 : -1});display:inline-block">↗</span> ${esc(projectPage?.backButtonLabel || (lang === 'ar' ? 'العودة للبورتفوليو' : 'Back to Portfolio'))}</a>`
+    : ''
+  const empty = lang === 'ar' ? 'لا توجد عناصر في هذه الصفحة بعد.' : 'No projects on this page yet.'
+  const main = `<main><section class="wrap ps" id="project-top" style="margin-top:0">${back ? `<div>${back}</div>` : ''}<div class="ps-head"><h2>${esc(title)}</h2>${desc ? `<p>${esc(desc)}</p>` : ''}</div><div class="ps-grid ps-grid-proj">${cardHtml || `<p class="ps-text">${esc(empty)}</p>`}</div></section></main>`
+  let out = full.replace(/<main>[\s\S]*<\/main>/, () => main)
+  out = out.replace(/href="#/g, `href="${esc(home)}#`)
   return out
 }

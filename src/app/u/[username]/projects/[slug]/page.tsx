@@ -8,6 +8,12 @@ import { isPortfolioVisible } from '@/lib/visibility'
 import { getSubscriptionState } from '@/lib/subscriptions'
 import { canViewLockedSections } from '@/lib/free-sections'
 import { getAppUrl } from '@/lib/urls'
+import { resolveTemplateFromAppearance } from '@/lib/templates'
+import { isHtmlTemplateId } from '@/lib/html-templates'
+import { toPublicProfile } from '@/lib/public-profile'
+import { stripLockedSectionsForFree } from '@/lib/free-sections'
+import { stripHiddenSections } from '@/lib/section-visibility'
+import { HtmlProjectDetail } from '@/components/portfolio/templates/HtmlProjectDetail'
 
 // Shared within a single request (metadata + page, one round trip).
 // Unpublished projects — or projects of unpublished/hidden portfolios —
@@ -58,6 +64,30 @@ const getPublicProject = cache(async (username: string, slug: string) => {
   })
   if (!referenced) return null
   return projectPage
+})
+
+// Same public-profile shape the portfolio home page feeds its HTML template.
+const getHtmlProfile = cache(async (username: string) => {
+  const row = await prisma.userProfile.findUnique({
+    where: { username },
+    include: {
+      pages: {
+        where: { slug: 'home', isPublished: true },
+        include: { sections: { orderBy: { sectionOrder: 'asc' } } },
+        orderBy: { pageOrder: 'asc' },
+      },
+      projectPages: {
+        where: { isPublished: true },
+        include: { items: { orderBy: { sortOrder: 'asc' } } },
+        orderBy: { sortOrder: 'asc' },
+      },
+    },
+  })
+  const profile = toPublicProfile(row)
+  if (!profile || !row) return null
+  const sub = await getSubscriptionState(row.userId)
+  const isFree = sub.state !== 'ACTIVE' && sub.state !== 'GRACE'
+  return isFree ? stripHiddenSections(stripLockedSectionsForFree(profile)) : stripHiddenSections(profile)
 })
 
 export async function generateMetadata({ params }: { params: Promise<{ username: string; slug: string }> }): Promise<Metadata> {
@@ -112,6 +142,13 @@ export default async function ProjectPageDetail({ params }: { params: Promise<{ 
   const appearance = profile.appearance ?? {}
   const font = appearance.font ?? 'Inter'
 
+  // The portfolio's own template wins: Axel / Rayhan project pages render
+  // inside that template (same profile data as the home page), everything
+  // else keeps the existing Classic / Editorial project view.
+  const templateId = resolveTemplateFromAppearance(profile.appearance)
+  const htmlTemplateId = isHtmlTemplateId(templateId) ? templateId : null
+  const htmlProfile = htmlTemplateId ? await getHtmlProfile(username) : null
+
   const breadcrumbLd = JSON.stringify({
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
@@ -125,7 +162,11 @@ export default async function ProjectPageDetail({ params }: { params: Promise<{ 
     <div style={{ fontFamily: `"${font}", system-ui, sans-serif` }}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: breadcrumbLd }} />
       <TrackBeacon username={username} eventType="project_view" projectSlug={slug} />
-      <ProjectPageView profile={profile} projectPage={projectPage} />
+      {htmlTemplateId && htmlProfile ? (
+        <HtmlProjectDetail templateId={htmlTemplateId} profile={htmlProfile} projectPage={projectPage} />
+      ) : (
+        <ProjectPageView profile={profile} projectPage={projectPage} />
+      )}
     </div>
   )
 }
