@@ -1,5 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { randomUUID } from 'crypto'
+import { randomUUID, randomBytes } from 'crypto'
+import { lookup } from 'node:dns/promises'
+import { isIP } from 'node:net'
 import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
 import { getAppUrl } from '@/lib/urls'
@@ -135,7 +137,7 @@ function guide(ent: { isFree: boolean }, limits: Json) {
     plan_rules: ent.isFree
       ? 'This customer is on the free plan: only hero, about, projects and footer sections work, and project cards only (no standalone project pages). Do not promise more; tell them paid plans unlock the other sections.'
       : 'Paid plan: all section types and standalone project pages are available.',
-    images: 'Use upload_image (base64) and put the returned url into avatar_url, section image fields or project cover_image.',
+    images: 'Images go to storage as files; only the served path is stored, never base64 anywhere. To add one: upload_image_from_url when it is already on the web, or create_upload_link (send the customer the link, then list_images) when they have the file on their device. Put the returned url into avatar_url, section image fields or project cover_image.',
     examples: EXAMPLES,
   }
 }
@@ -160,6 +162,125 @@ function matchesMagic(buf: Buffer, mime: string): boolean {
   if (mime === 'image/webp') return buf.slice(0, 4).toString() === 'RIFF' && buf.slice(8, 12).toString() === 'WEBP'
   if (mime === 'image/gif') return buf.slice(0, 4).toString() === 'GIF8'
   return false
+}
+
+const IMAGE_MIMES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'] as const
+const UPLOAD_CAP = Math.min(8 * 1024 * 1024, MAX_IMAGE_BYTES)
+
+/** Shared save path for every image the MCP accepts: bytes hit disk storage,
+ *  only the served path/URL is ever stored or returned. Never base64 in the DB. */
+async function saveImageBytes(user: { id: string }, buffer: Buffer, filename: string, mimeType: string) {
+  if (!buffer.length) fail('The image is empty')
+  if (buffer.length > UPLOAD_CAP) fail('Image is larger than 8 MB')
+  if (!matchesMagic(buffer, mimeType)) fail('The bytes are not really that image type')
+  const file = new File([new Uint8Array(buffer)], filename || 'image', { type: mimeType })
+  const saved = await saveUpload(user.id, file)
+  await prisma.mediaFile
+    .create({
+      data: {
+        userId: user.id,
+        fileType: 'image',
+        mimeType: saved.mimeType,
+        filename: filename || saved.name,
+        storedName: saved.name,
+        path: `${user.id}/${saved.name}`,
+        publicUrl: saved.url,
+        storageProvider: 'local',
+        visibility: 'public',
+        uploadStatus: 'complete',
+        size: saved.bytes,
+        purpose: 'portfolio',
+      },
+    })
+    .catch(() => {})
+  return { url: saved.url, size: saved.bytes, mime_type: saved.mimeType }
+}
+
+// ---- fetch-by-URL with SSRF protection -------------------------------------
+
+function isPublicIp(ip: string): boolean {
+  const v = isIP(ip)
+  if (v === 4) {
+    const p = ip.split('.').map(Number)
+    if (p[0] === 10 || p[0] === 127 || p[0] === 0) return false
+    if (p[0] === 169 && p[1] === 254) return false
+    if (p[0] === 172 && p[1] >= 16 && p[1] <= 31) return false
+    if (p[0] === 192 && p[1] === 168) return false
+    if (p[0] === 100 && p[1] >= 64 && p[1] <= 127) return false
+    if (p[0] >= 224) return false
+    if (p[0] === 192 && p[1] === 0 && p[2] === 0) return false
+    if (p[0] === 192 && p[1] === 0 && p[2] === 2) return false
+    if (p[0] === 198 && (p[1] === 51 || p[1] === 18)) return false
+    if (p[0] === 203 && p[1] === 0 && p[2] === 113) return false
+    if (p[0] === 192 && p[1] === 88 && p[2] === 99) return false
+    return true
+  }
+  if (v === 6) {
+    const s = ip.toLowerCase()
+    if (s === '::1' || s === '::') return false
+    if (s.startsWith('fc') || s.startsWith('fd')) return false // unique local
+    if (s.startsWith('fe80')) return false // link-local
+    if (s.startsWith('::ffff:')) return isPublicIp(s.slice(7)) // v4-mapped
+    return true
+  }
+  return false
+}
+
+async function assertPublicHost(url: URL) {
+  const host = url.hostname.toLowerCase()
+  if (host === 'localhost' || host.endsWith('.local') || host.endsWith('.internal')) fail('That host is not allowed')
+  if (isIP(host)) {
+    if (!isPublicIp(host)) fail('That address is not public')
+    return
+  }
+  let records: { address: string }[]
+  try {
+    records = await lookup(host, { all: true })
+  } catch {
+    fail('The image host could not be resolved')
+  }
+  if (!records.length || records.some((r) => !isPublicIp(r.address))) fail('The image host resolves to a private address')
+}
+
+/** Download an image over the network with redirects capped and every hop
+ *  re-validated against private/link-local targets. */
+async function fetchImageFromUrl(rawUrl: string): Promise<{ buffer: Buffer; mimeType: string; filename: string }> {
+  let current = rawUrl
+  for (let hop = 0; hop < 4; hop++) {
+    let url: URL
+    try {
+      url = new URL(current)
+    } catch {
+      fail('The URL is not valid')
+    }
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') fail('Only http(s) image URLs are allowed')
+    await assertPublicHost(url)
+    const ctrl = new AbortController()
+    const timer = setTimeout(() => ctrl.abort(), 15000)
+    let res: Response
+    try {
+      res = await fetch(url, { redirect: 'manual', signal: ctrl.signal, headers: { 'user-agent': 'PortfolioHub-MCP/1.0' } })
+    } catch {
+      clearTimeout(timer)
+      fail('The image could not be downloaded (timeout or network error)')
+    }
+    clearTimeout(timer)
+    if (res.status >= 300 && res.status < 400) {
+      const loc = res.headers.get('location')
+      if (!loc) fail('The image URL redirects nowhere')
+      current = new URL(loc, url).toString()
+      continue
+    }
+    if (!res.ok) fail(`The image download failed (${res.status})`)
+    const mime = (res.headers.get('content-type') || '').split(';')[0].trim().toLowerCase()
+    if (!IMAGE_MIMES.includes(mime as any)) fail(`That URL is not a JPEG/PNG/WebP/GIF image (got ${mime || 'unknown'})`)
+    const len = Number(res.headers.get('content-length') || 0)
+    if (len > UPLOAD_CAP) fail('Image is larger than 8 MB')
+    const buffer = Buffer.from(await res.arrayBuffer())
+    const filename = decodeURIComponent(url.pathname.split('/').pop() || 'image').slice(0, 80) || 'image'
+    return { buffer, mimeType: mime, filename }
+  }
+  fail('The image URL redirects too many times')
 }
 
 export type ToolDef = {
@@ -440,42 +561,31 @@ export const TOOLS: ToolDef[] = [
     },
   },
   {
-    name: 'upload_image',
+    name: 'upload_image_from_url',
     description:
-      'Upload one image (JPEG, PNG, WebP or GIF, up to 8 MB) from base64 bytes and get a URL to use as avatar_url, a section image or a project cover_image.',
+      'Upload an image that is already on the web: give its https URL and the server downloads it straight into the customer\'s storage (no base64 needed). Use this whenever the image has a URL. Returns the stored image URL for avatar_url, section images or project cover_image.',
     shape: {
-      filename: z.string().describe('File name with extension, e.g. photo.jpg'),
-      mime_type: z.enum(['image/jpeg', 'image/png', 'image/webp', 'image/gif']),
-      data_base64: z.string().describe('The file bytes as base64; a data: prefix is accepted'),
+      url: z.string().describe('Public https URL of the image (JPEG, PNG, WebP or GIF, up to 8 MB)'),
     },
     run: async (a, user) => {
-      const raw = String(a.data_base64 ?? '').replace(/^data:[^;]*;base64,/, '').replace(/\s+/g, '')
-      if (!raw) fail('data_base64 is required')
-      const buffer = Buffer.from(raw, 'base64')
-      if (!buffer.length) fail('data_base64 did not decode to any bytes')
-      if (buffer.length > Math.min(8 * 1024 * 1024, MAX_IMAGE_BYTES)) fail('Image is larger than 8 MB')
-      if (!matchesMagic(buffer, a.mime_type)) fail('The bytes do not match mime_type')
-      const file = new File([new Uint8Array(buffer)], a.filename || 'image', { type: a.mime_type })
-      const saved = await saveUpload(user.id, file)
-      await prisma.mediaFile
-        .create({
-          data: {
-            userId: user.id,
-            fileType: 'image',
-            mimeType: saved.mimeType,
-            filename: a.filename || saved.name,
-            storedName: saved.name,
-            path: `${user.id}/${saved.name}`,
-            publicUrl: saved.url,
-            storageProvider: 'local',
-            visibility: 'public',
-            uploadStatus: 'complete',
-            size: saved.bytes,
-            purpose: 'portfolio',
-          },
-        })
-        .catch(() => {})
-      return { url: saved.url, size: saved.bytes, mime_type: saved.mimeType }
+      const { buffer, mimeType, filename } = await fetchImageFromUrl(String(a.url ?? ''))
+      return saveImageBytes(user, buffer, filename, mimeType)
+    },
+  },
+  {
+    name: 'create_upload_link',
+    description:
+      'Get a one-time upload link (valid 30 minutes) for when the customer has the image file on their own device, for example a photo they attached to this chat. Send them the link, they pick the file there, then call list_images to get the new image URL. Never try to write a large image out as base64 yourself.',
+    shape: {},
+    run: async (_a, user) => {
+      const token = randomBytes(24).toString('base64url')
+      const expiresAt = new Date(Date.now() + 30 * 60 * 1000)
+      await prisma.mcpUploadLink.create({ data: { token, userId: user.id, expiresAt } })
+      return {
+        upload_url: `${getAppUrl().replace(/\/+$/, '')}/mcp-upload/${token}`,
+        expires_in_minutes: 30,
+        note: 'Send this link to the customer. After they upload, call list_images to see the new image.',
+      }
     },
   },
   {

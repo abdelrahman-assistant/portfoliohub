@@ -26,6 +26,8 @@ export const ROUTES_MANIFEST: RouteEntry[] = [
   { path: '/profile/subscription', level: 'user' },
   { path: '/profile/ai', level: 'user' },
   { path: '/mcp', level: 'public' },
+  { path: '/mcp-upload/[token]', level: 'public' },
+  { path: '/mcp-upload/[token]/submit', level: 'public' },
   { path: '/oauth/authorize', level: 'user' },
   { path: '/oauth/register', level: 'public' },
   { path: '/oauth/token', level: 'public' },
