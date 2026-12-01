@@ -26,13 +26,20 @@ export function HtmlTemplateFrame({
   const [height, setHeight] = useState(1200)
   // The frame reloads when `html` changes. Keep the previous height and fade
   // back in only once the new document has loaded, so a reload never shows a
-  // blank flash and never shifts the outer scroll position.
+  // blank flash and never shifts the outer scroll position. On first mount
+  // (SSR/hydration) the srcDoc document can finish loading BEFORE this effect
+  // attaches its `load` listener, so a frame whose document is already
+  // complete is shown immediately — never hidden waiting for a missed event.
   const [ready, setReady] = useState(false)
 
   useEffect(() => {
     const el = ref.current
     if (!el) return
-    setReady(false)
+    if (el.contentDocument && el.contentDocument.readyState !== 'loading') {
+      setReady(true)
+    } else {
+      setReady(false)
+    }
 
     const measure = () => {
       const doc = el.contentDocument
