@@ -18,6 +18,7 @@
 import { getPortfolioLang } from '@/lib/portfolio-language'
 import { isSectionVisible } from '@/lib/section-visibility'
 import { isPortfolioSectionRenderable } from '@/lib/portfolio-navigation'
+import { resolveProjectCardDestination } from '@/lib/project-card-links'
 import { stripLockedSectionsForFree } from '@/lib/free-sections'
 import { RAYHAN_HTML } from './html-templates/rayhan-html'
 import { AXEL_HTML } from './html-templates/axel-html'
@@ -203,6 +204,7 @@ function renderSections(
   ordered: Section[],
   lang: Lang,
   editable: boolean,
+  isFree = false,
 ): { html: string; navItems: { href: string; label: string }[]; hasContact: boolean; contactAnchor: string; firstProjectsAnchor: string } {
   const l = L[lang]
   const F = (path: string) => (editable ? ` data-f="${esc(path)}"` : '')
@@ -364,15 +366,21 @@ function renderSections(
             const sub = firstText(lang, p.description)
             const tags = (Array.isArray(p.tags) ? p.tags : []).filter((t: any) => typeof t === 'string' && t).slice(0, 4)
             const img = safeUrl(p.coverImage)
-            const href =
-              p.slug && username
-                ? `/u/${encodeURIComponent(username)}/projects/${encodeURIComponent(p.slug)}`
-                : safeUrl(p.projectUrl ?? p.externalLink ?? '')
+            // Follow the card's own link (linked project page or external URL).
+            // A card with no link renders as a plain card, never a guessed
+            // /projects/<card-slug> URL (that page is not public: 404).
+            const dest = resolveProjectCardDestination(p, {
+              username,
+              isFree,
+              pages: Array.isArray(profile?.projectPages) ? profile.projectPages : null,
+            })
+            const href = dest ? dest.href : ''
+            const external = dest?.kind === 'external'
             const inner = `${img ? `<div class="ps-cover"><img${IM(`proj.${p.id}.coverImage`)} src="${esc(img)}" alt="${esc(name)}" loading="lazy"></div>` : ''}<div class="ps-pbody"><h3${F(`proj.${p.id}.title`)}>${esc(name)}</h3>${
               sub ? `<p${F(`proj.${p.id}.description`)}>${esc(sub)}</p>` : ''
             }${tags.length ? `<div class="ps-tags">${tags.map((t: string) => `<span>${esc(t)}</span>`).join('')}</div>` : ''}</div>`
             return href && !editable
-              ? `<a class="ps-card ps-proj" href="${esc(href)}">${inner}</a>`
+              ? `<a class="ps-card ps-proj" href="${esc(href)}"${external ? ' target="_blank" rel="noopener noreferrer"' : ''}>${inner}</a>`
               : `<article class="ps-card ps-proj">${inner}</article>`
           })
           .join('')
@@ -538,7 +546,7 @@ function renderHtmlTemplateBase(
   const year = String(new Date().getFullYear())
 
   const ordered = byOrder(flat)
-  const sec = renderSections(id, profile, ordered, lang, editable)
+  const sec = renderSections(id, profile, ordered, lang, editable, isFree)
 
   const stats = (Array.isArray(aboutSec?.content?.stats) ? aboutSec!.content.stats : [])
     .map((s: any) => ({ v: firstText(lang, s?.value), n: firstText(lang, s?.label) }))
