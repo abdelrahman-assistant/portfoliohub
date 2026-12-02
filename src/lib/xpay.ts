@@ -136,9 +136,12 @@ async function xpayApi<T>(secretKey: string, path: string, init?: RequestInit): 
 // container's internal address, so rebuild it from the forwarded headers.
 export function requestOrigin(req: Request): string {
   const host = req.headers.get('x-forwarded-host') || req.headers.get('host')
-  const proto = req.headers.get('x-forwarded-proto') || 'https'
-  if (host) return `${proto}://${host}`
-  return new URL(req.url).origin
+  if (!host) return new URL(req.url).origin
+  // The proxy may forward an internal http scheme; the app is only ever
+  // served over https publicly, so pin https for any non-local host.
+  const local = /^(localhost|127\.|0\.0\.0\.0|\[::1\])/.test(host)
+  const proto = local ? (req.headers.get('x-forwarded-proto') || 'http') : 'https'
+  return `${proto}://${host}`
 }
 
 // Create the webhook endpoint for the active mode once, storing the one-time
