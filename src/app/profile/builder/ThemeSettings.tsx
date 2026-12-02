@@ -102,8 +102,8 @@ function Toggle({
       }`}
     >
       <span
-        className={`pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-          checked ? 'translate-x-0 ltr:translate-x-4 rtl:-translate-x-4' : 'translate-x-0'
+        className={`pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow ring-0 transition-all duration-200 ease-in-out ${
+          checked ? 'ms-4' : 'ms-0'
         }`}
       />
     </button>
