@@ -332,6 +332,8 @@ export const en = {
   'auth.haveAccount': 'Already have an account?',
   'auth.phone': 'Mobile number',
   'auth.phonePlaceholder': '+201012345678',
+  'auth.continueGoogle': 'Continue with Google',
+  'auth.orDivider': 'or',
 
   // Language toggle
   'lang.switch': 'Switch language',
@@ -776,6 +778,8 @@ export const ar: Record<TranslationKey, string> = {
   'auth.haveAccount': 'لديك حساب بالفعل؟',
   'auth.phone': 'رقم الموبايل',
   'auth.phonePlaceholder': '+201012345678',
+  'auth.continueGoogle': 'المتابعة بحساب جوجل',
+  'auth.orDivider': 'أو',
 
   // Language toggle
   'lang.switch': 'تبديل اللغة',

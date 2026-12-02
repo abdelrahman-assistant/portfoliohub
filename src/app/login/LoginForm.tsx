@@ -7,6 +7,7 @@ import { Eye, EyeOff } from 'lucide-react'
 import { useI18n } from '@/components/I18nProvider'
 import { usePlatformName } from '@/components/PlatformProvider'
 import { AuthShell } from '@/components/auth/AuthShell'
+import { GoogleButton } from '@/components/auth/GoogleButton'
 import { getFriendlyErrorMessage } from '@/lib/validations/error-messages'
 import { getSafeRedirect } from '@/lib/urls'
 
@@ -63,6 +64,7 @@ export function LoginForm() {
         </>
       }
     >
+      <GoogleButton />
       <form onSubmit={handleSubmit} className="auth-form">
         <div className="auth-field">
           <label htmlFor="login-email" className="auth-label">{t('auth.email')}</label>
