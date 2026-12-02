@@ -30,6 +30,8 @@ export function SubscriptionClient() {
   const [whatsappUrl, setWhatsappUrl] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
+  const [xpayEnabled, setXpayEnabled] = useState(false)
+  const [banner, setBanner] = useState<{ kind: 'success' | 'cancel'; text: string } | null>(null)
 
   const load = async () => {
     const [sRes, pRes, hRes] = await Promise.all([
@@ -44,6 +46,11 @@ export function SubscriptionClient() {
     if (pData?.ok) setPlans(pData.items || [])
     if (hData?.ok) setHistory(hData.items || [])
     if (!sData?.ok || !pData?.ok) setError('Failed to load subscription info')
+    try {
+      const xRes = await fetch('/api/me/xpay/config')
+      const xData = await xRes.json().catch(() => null)
+      if (xData?.ok) setXpayEnabled(xData.enabled === true)
+    } catch { /* card payment flag stays off */ }
   }
 
   useEffect(() => {
@@ -71,6 +78,52 @@ export function SubscriptionClient() {
       cancelled = true
     }
   }, [])
+
+  // Return from XPay hosted checkout: ?xpay=success | cancel. On success the
+  // webhook activates the subscription within seconds, so poll for it.
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const flag = new URLSearchParams(window.location.search).get('xpay')
+    if (flag === 'cancel') {
+      setBanner({ kind: 'cancel', text: 'Card payment was canceled. Nothing was charged.' })
+    } else if (flag === 'success') {
+      setBanner({ kind: 'success', text: 'Payment received. Activating your subscription…' })
+      let tries = 0
+      const timer = setInterval(() => {
+        tries += 1
+        void load()
+        if (tries >= 8) clearInterval(timer)
+      }, 2000)
+      return () => clearInterval(timer)
+    }
+  }, [])
+  useEffect(() => {
+    if (banner?.kind === 'success' && state?.state === 'ACTIVE') {
+      setBanner({ kind: 'success', text: 'Payment received — your subscription is active.' })
+    }
+  }, [state, banner?.kind])
+
+  const pay = async (planId: string) => {
+    setBusy(`pay-${planId}`)
+    setError(null)
+    try {
+      const res = await fetch('/api/me/xpay/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ planId }),
+      })
+      const data = await res.json().catch(() => null)
+      if (!res.ok || !data?.ok || !data?.url) {
+        setError(data?.message || 'Could not start card payment')
+        return
+      }
+      window.location.href = data.url
+    } catch {
+      setError('Could not start card payment')
+    } finally {
+      setBusy(null)
+    }
+  }
 
   const request = async (planId: string) => {
     setBusy(planId)
@@ -118,6 +171,18 @@ export function SubscriptionClient() {
     <div className="mx-auto max-w-2xl space-y-4 p-4 sm:p-6">
       <h1 className="text-xl font-bold">Subscription</h1>
       {error && <p className="text-sm text-[var(--color-danger)]">{error}</p>}
+      {banner && (
+        <p
+          role="status"
+          className={`rounded-lg border px-3 py-2 text-sm ${
+            banner.kind === 'success'
+              ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+              : 'border-[var(--color-warning)]/40 bg-[var(--color-warning)]/10 text-[var(--color-text-secondary)]'
+          }`}
+        >
+          {banner.text}
+        </p>
+      )}
       {!state ? (
         <p className="text-sm text-[var(--color-text-muted)]">Loading…</p>
       ) : (
@@ -161,13 +226,24 @@ export function SubscriptionClient() {
                 <p className="text-sm text-[var(--color-text-muted)]">
                   {plan.priceEgp} EGP · {plan.durationDays || 30} days
                 </p>
-                <Button
-                  variant="secondary"
-                  disabled={busy !== null || !!state.pending}
-                  onClick={() => request(plan.id)}
-                >
-                  {busy === plan.id ? '…' : state.pending ? 'Request pending' : 'Request subscription'}
-                </Button>
+                <div className="flex flex-col gap-2">
+                  {xpayEnabled && (
+                    <Button
+                      variant="primary"
+                      disabled={busy !== null}
+                      onClick={() => pay(plan.id)}
+                    >
+                      {busy === `pay-${plan.id}` ? '…' : 'Pay by card'}
+                    </Button>
+                  )}
+                  <Button
+                    variant="secondary"
+                    disabled={busy !== null || !!state.pending}
+                    onClick={() => request(plan.id)}
+                  >
+                    {busy === plan.id ? '…' : state.pending ? 'Request pending' : 'Request subscription'}
+                  </Button>
+                </div>
               </Card>
             ))}
           </div>

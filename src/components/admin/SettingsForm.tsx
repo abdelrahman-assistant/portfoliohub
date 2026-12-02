@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Card } from '@/components/ui/Card'
 import { useToast } from '@/components/ui/Toast'
+import { XpaySettingsCard } from '@/components/admin/XpaySettingsCard'
 
 interface SettingItem {
   key: string
@@ -283,6 +284,9 @@ export function SettingsForm({ items, plans }: { items: SettingItem[]; plans: Pl
           })}
         </div>
       </Card>
+
+      {/* Section 2.5 — الدفع بالبطاقة (XPay) */}
+      <XpaySettingsCard />
 
       {/* Section 3 — إعدادات المنصة */}
       <Card className="p-5 space-y-4">
