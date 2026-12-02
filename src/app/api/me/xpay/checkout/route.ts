@@ -56,7 +56,6 @@ export async function POST(req: Request) {
     ],
     externalCustomerId: user.id,
     customerDetails: { email: user.email, name: user.displayName || user.email },
-    customerCreation: 'always',
     metadata: { kind: 'portfoliohub-subscription', userId: user.id, planId: plan.id },
     afterCompletion: {
       type: 'redirect',
