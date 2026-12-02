@@ -1,6 +1,6 @@
 import { prisma } from '@/lib/prisma'
 import { getCurrentUser } from '@/lib/auth'
-import { getXpaySettings, ensureXpayWebhook, createXpayCheckoutSession } from '@/lib/xpay'
+import { getXpaySettings, ensureXpayWebhook, createXpayCheckoutSession, requestOrigin } from '@/lib/xpay'
 
 // POST /api/me/xpay/checkout { planId } — create an XPay hosted checkout
 // session for a plan subscription and return its redirect URL.
@@ -25,7 +25,7 @@ export async function POST(req: Request) {
     )
   }
 
-  const origin = new URL(req.url).origin
+  const origin = requestOrigin(req)
 
   // The webhook endpoint must exist before any payment can complete, or a
   // paid session would have nothing to activate it. Fail closed.

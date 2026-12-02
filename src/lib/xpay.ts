@@ -132,15 +132,34 @@ async function xpayApi<T>(secretKey: string, path: string, init?: RequestInit): 
   }
 }
 
+// Public origin of this deployment: behind the proxy the request URL is the
+// container's internal address, so rebuild it from the forwarded headers.
+export function requestOrigin(req: Request): string {
+  const host = req.headers.get('x-forwarded-host') || req.headers.get('host')
+  const proto = req.headers.get('x-forwarded-proto') || 'https'
+  if (host) return `${proto}://${host}`
+  return new URL(req.url).origin
+}
+
 // Create the webhook endpoint for the active mode once, storing the one-time
 // signing secret. Called lazily before the first checkout session so a paid
 // payment can never arrive without a verified webhook behind it.
 export async function ensureXpayWebhook(origin: string): Promise<{ ok: boolean; error?: string }> {
   const s = await getXpaySettings()
   if (!s.secretKey) return { ok: false, error: 'no secret key' }
-  if (s.webhookSecret) return { ok: true }
-
   const url = `${origin}/api/webhooks/xpay`
+  if (s.webhookSecret && s.webhookEndpointId) {
+    // A stored endpoint is only good while it points at this origin: a move
+    // (domain change, wrong origin at creation) means re-create it.
+    const existing = await xpayApi<{ url?: string }>(s.secretKey, `/webhook-endpoints/${s.webhookEndpointId}`)
+    if (existing.ok && existing.data?.url === url) return { ok: true }
+    if (existing.ok && existing.data?.url && existing.data.url !== url) {
+      await clearXpayWebhook(s.mode)
+    } else if (!existing.ok) {
+      return { ok: true } // cannot verify; trust the stored credentials
+    }
+  }
+
   const created = await xpayApi<{ id?: string; secret?: string }>(s.secretKey, '/webhook-endpoints', {
     method: 'POST',
     body: JSON.stringify({
