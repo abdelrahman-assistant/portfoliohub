@@ -70,6 +70,11 @@ export function SubscriptionClient() {
         if (pData?.ok) setPlans(pData.items || [])
         if (hData?.ok) setHistory(hData.items || [])
         if (!sData?.ok || !pData?.ok) setError('Failed to load subscription info')
+        try {
+          const xRes = await fetch('/api/me/xpay/config')
+          const xData = await xRes.json().catch(() => null)
+          if (!cancelled && xData?.ok) setXpayEnabled(xData.enabled === true)
+        } catch { /* card payment flag stays off */ }
       } catch {
         if (!cancelled) setError('Failed to load subscription info')
       }
