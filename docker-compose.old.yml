@@ -33,8 +33,10 @@ services:
       - RESEND_API_KEY=${RESEND_API_KEY}
       - RESEND_FROM_EMAIL=${RESEND_FROM_EMAIL}
       - RESEND_FROM_NAME=${RESEND_FROM_NAME}
+      - GEOIP_MMDB_PATH=/app/geoip/dbip-country-lite.mmdb
     volumes:
       - ./uploads:/app/uploads
+      - ./geoip:/app/geoip:ro
     ports:
       - "3400:3000"
     networks:

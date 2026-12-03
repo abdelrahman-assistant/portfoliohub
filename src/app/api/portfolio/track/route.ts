@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma'
 import { validateSession } from '@/lib/auth'
 import { recordVisit } from '@/lib/visits'
+import { lookupCountry } from '@/lib/geoip'
 
 const VALID_EVENTS = new Set(['page_view', 'project_view', 'whatsapp_click'])
 
@@ -86,6 +87,9 @@ export async function POST(req: Request) {
     }
 
     const acceptLanguage = req.headers.get('accept-language')
+    // Real country from the local DB-IP Lite database (offline lookup);
+    // fall back to Accept-Language heuristics for private/unmapped IPs.
+    const country = (await lookupCountry(ip)) ?? deriveCountry(req.headers, acceptLanguage)
     const referer = req.headers.get('referer')?.slice(0, 500) ?? null
     const userAgent = req.headers.get('user-agent')?.slice(0, 500) ?? null
 
@@ -108,7 +112,7 @@ export async function POST(req: Request) {
         profileId: profile.id,
         eventType,
         projectPageId,
-        country: deriveCountry(req.headers, acceptLanguage),
+        country,
         language: deriveLanguage(acceptLanguage),
         referrer: referer,
       },
