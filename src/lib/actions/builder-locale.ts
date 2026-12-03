@@ -3,10 +3,12 @@
 import { prisma } from '@/lib/prisma'
 import { requireUser } from '@/lib/guards'
 import {
-  DEFAULT_BUILDER_LOCALE,
   isBuilderLocale,
   type BuilderLocale,
 } from '@/app/profile/builder/i18n/dictionaries'
+
+/** Language the builder opens in when the user has no saved preference. */
+const DEFAULT_LOCALE: BuilderLocale = 'ar'
 
 /**
  * Best-effort cross-device sync of the builder UI language. Cookie/localStorage
@@ -30,7 +32,7 @@ export async function setBuilderLocale(locale: BuilderLocale): Promise<void> {
 
 /**
  * Resolve the builder locale server-side: cookie first (instant), then the
- * persisted per-user preference, then the default (English).
+ * persisted per-user preference, then the site default (Arabic).
  */
 export async function resolveBuilderLocale(
   cookieValue?: string,
@@ -51,5 +53,7 @@ export async function resolveBuilderLocale(
     // No migration yet / DB hiccup — fall through to the default.
   }
 
-  return { locale: DEFAULT_BUILDER_LOCALE, stored: false }
+  // No cookie and no saved preference (e.g. a first sign-in on a new device):
+  // the builder opens in Arabic, the site's default language.
+  return { locale: DEFAULT_LOCALE, stored: false }
 }
