@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma'
 import { getCurrentUser } from '@/lib/auth'
 import { getSubscriptionState } from '@/lib/subscriptions'
+import { getPlatformWhatsapp, buildWhatsappUrl, buildSubscriptionRequestMessage } from '@/lib/whatsapp'
 
 // GET /api/me/subscription — state, remaining days, current period,
 // pending request (if any).
@@ -32,5 +33,21 @@ export async function GET() {
     }),
   ])
 
-  return Response.json({ ok: true, state: state.state, daysRemaining: state.daysRemaining, current, pending })
+  // A pending request always carries its WhatsApp link: the user may come
+  // back to this page later, and the manual payment happens over WhatsApp.
+  let whatsappUrl: string | null = null
+  if (pending) {
+    const number = await getPlatformWhatsapp()
+    whatsappUrl = buildWhatsappUrl(
+      number,
+      buildSubscriptionRequestMessage({
+        displayName: user.displayName || user.email,
+        phone: user.phone || '',
+        planName: pending.plan?.name || '',
+        code: pending.code,
+      }),
+    )
+  }
+
+  return Response.json({ ok: true, state: state.state, daysRemaining: state.daysRemaining, current, pending, whatsappUrl })
 }

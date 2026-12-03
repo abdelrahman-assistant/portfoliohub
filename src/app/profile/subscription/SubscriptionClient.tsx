@@ -17,6 +17,7 @@ interface SubscriptionState {
   daysRemaining: number
   current: { id: string; status: string; startedAt: string; expiresAt: string | null; plan: { name: string } } | null
   pending: { id: string; code: string; status: string; createdAt: string; plan: { name: string } } | null
+  whatsappUrl?: string | null
 }
 
 // /profile/subscription — plan status, pending request (code + WhatsApp),
@@ -211,8 +212,8 @@ export function SubscriptionClient() {
                   {state.pending.plan?.name})
                 </p>
                 <div className="flex gap-2">
-                  {whatsappUrl && (
-                    <a href={whatsappUrl} target="_blank" rel="noreferrer">
+                  {(whatsappUrl || state.whatsappUrl) && (
+                    <a href={whatsappUrl || state.whatsappUrl || '#'} target="_blank" rel="noreferrer">
                       <Button variant="primary">Open WhatsApp</Button>
                     </a>
                   )}
