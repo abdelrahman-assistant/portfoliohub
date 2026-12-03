@@ -488,3 +488,8 @@ html .landing-page h4 {
 @media (prefers-reduced-motion: reduce) {
   .hero-blob-1, .hero-blob-2, .hero-blob-3 { animation: none !important; }
 }
+
+/* Analytics world map (Leaflet): compact country labels */
+.ph-map .ph-map-label { font-family: inherit; font-size: 11px; font-weight: 600; color: #0f172a; background: #fff; border: 1px solid #e2e8f0; border-radius: 999px; padding: 1px 8px; box-shadow: 0 1px 3px rgba(15,23,42,.12); }
+.ph-map .ph-map-label::before { display: none; }
+.ph-map .leaflet-control-attribution { font-size: 10px; }

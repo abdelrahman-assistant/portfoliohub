@@ -1408,7 +1408,7 @@ export async function getPortfolioAnalytics(): Promise<PortfolioAnalytics> {
   const topCountries: PortfolioAnalyticsCountry[] = [...countryCounts.entries()]
     .map(([country, views]) => ({ country, views }))
     .sort((a, b) => b.views - a.views)
-    .slice(0, 8)
+    .slice(0, 80)
 
   return {
     username: profile.username,

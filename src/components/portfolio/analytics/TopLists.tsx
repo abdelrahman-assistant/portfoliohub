@@ -44,6 +44,14 @@ const DOT_PALETTE = [
   'bg-indigo-500 shadow-indigo-500/40',
 ]
 
+function regionName(code: string, lang: string): string {
+  try {
+    return new Intl.DisplayNames([lang], { type: 'region' }).of(code) || code
+  } catch {
+    return code
+  }
+}
+
 export function TopCountries({ items }: { items: PortfolioAnalyticsCountry[] }) {
   const { t, lang } = useI18n()
 
@@ -65,7 +73,7 @@ export function TopCountries({ items }: { items: PortfolioAnalyticsCountry[] }) 
     <ul className="w-full min-w-0 max-w-full space-y-3 overflow-x-hidden">
       {items.map((item, idx) => {
         const isUnknown = item.country === 'unknown'
-        const name = isUnknown ? t('Unknown visitor') : COUNTRY_NAMES[item.country]?.[lang] || item.country
+        const name = isUnknown ? t('Unknown visitor') : COUNTRY_NAMES[item.country]?.[lang] || regionName(item.country, lang)
         const sharePct = totalViews > 0 ? Math.round((item.views / totalViews) * 100) : 0
         const barWidth = Math.max(5, Math.round((item.views / max) * 100))
         const dotColor = DOT_PALETTE[idx % DOT_PALETTE.length]

@@ -28,7 +28,6 @@ export default async function PortfolioBuilderPage() {
 
   // Only a boolean crosses the server/client boundary. Never expose the key,
   // provider name, or model name to the builder.
-  const cvExternalProcessing = Boolean((process.env.NVIDIA_API_KEY || '').trim())
 
   // Builder UI language is independent from the app language: cookie first,
   // then the per-user preference, then English.
@@ -43,7 +42,6 @@ export default async function PortfolioBuilderPage() {
           initialProfile={profile}
           initialSubscriptionState={sub?.state ?? 'NONE'}
           whatsappNumber={typeof whatsapp === 'string' ? whatsapp : ''}
-          cvExternalProcessing={cvExternalProcessing}
           mcpServerUrl={`${appBase()}/mcp`}
         />
       </ConfirmProvider>

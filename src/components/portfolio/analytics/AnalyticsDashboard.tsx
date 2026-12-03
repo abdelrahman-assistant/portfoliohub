@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import Link from 'next/link'
 import {
   ArrowLeft,
@@ -52,6 +52,10 @@ const LazyProjectViews = dynamic(
     loading: () => <ChartSkeleton label="Projects" />,
   },
 )
+const LazyWorldMap = dynamic(() => import('./WorldMap'), {
+  ssr: false,
+  loading: () => <ChartSkeleton label="Map" />,
+})
 const LazyTopCountries = dynamic(
   () => import('./TopLists').then((m) => ({ default: m.TopCountries })),
   {
@@ -104,9 +108,24 @@ type Range = 7 | 30
 type ActiveTab = 'overview' | 'traffic' | 'projects' | 'countries'
 
 export function AnalyticsDashboard({ data }: { data: PortfolioAnalytics }) {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
+  const mapCountries = data.topCountries.filter((c) => /^[A-Z]{2}$/.test(c.country))
+  const countryName = useCallback(
+    (code: string) => {
+      try {
+        return new Intl.DisplayNames([lang], { type: 'region' }).of(code) || code
+      } catch {
+        return code
+      }
+    },
+    [lang],
+  )
   const [range, setRange] = useState<Range>(30)
   const [activeTab, setActiveTab] = useState<ActiveTab>('overview')
+  const goTo = (tab: ActiveTab, id: string) => {
+    setActiveTab(tab)
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
   const [copied, setCopied] = useState(false)
 
   const visibleDaily = range === 7 ? data.daily.slice(-7) : data.daily
@@ -174,9 +193,6 @@ export function AnalyticsDashboard({ data }: { data: PortfolioAnalytics }) {
               <span className="font-extrabold text-base tracking-tight text-[#0f172a] dark:text-white">
                 PortfolioHub
               </span>
-              <span className="ms-1.5 rounded-md bg-[var(--color-primary)]/10 px-1.5 py-0.5 font-mono text-[9px] font-bold text-[var(--color-primary)]">
-                PRO
-              </span>
             </div>
           </div>
 
@@ -187,7 +203,7 @@ export function AnalyticsDashboard({ data }: { data: PortfolioAnalytics }) {
           >
             <button
               type="button"
-              onClick={() => setActiveTab('overview')}
+              onClick={() => goTo('overview', 'an-overview')}
               className={`min-h-[44px] shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-xs font-semibold transition-all ${
                 activeTab === 'overview'
                   ? 'bg-[#0f172a] text-white shadow-sm dark:bg-white dark:text-[#0f172a]'
@@ -198,7 +214,7 @@ export function AnalyticsDashboard({ data }: { data: PortfolioAnalytics }) {
             </button>
             <button
               type="button"
-              onClick={() => setActiveTab('traffic')}
+              onClick={() => goTo('traffic', 'an-traffic')}
               className={`min-h-[44px] shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-xs font-semibold transition-all ${
                 activeTab === 'traffic'
                   ? 'bg-[#0f172a] text-white shadow-sm dark:bg-white dark:text-[#0f172a]'
@@ -209,7 +225,7 @@ export function AnalyticsDashboard({ data }: { data: PortfolioAnalytics }) {
             </button>
             <button
               type="button"
-              onClick={() => setActiveTab('projects')}
+              onClick={() => goTo('projects', 'an-projects')}
               className={`min-h-[44px] shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-xs font-semibold transition-all ${
                 activeTab === 'projects'
                   ? 'bg-[#0f172a] text-white shadow-sm dark:bg-white dark:text-[#0f172a]'
@@ -220,7 +236,7 @@ export function AnalyticsDashboard({ data }: { data: PortfolioAnalytics }) {
             </button>
             <button
               type="button"
-              onClick={() => setActiveTab('countries')}
+              onClick={() => goTo('countries', 'an-countries')}
               className={`min-h-[44px] shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-xs font-semibold transition-all ${
                 activeTab === 'countries'
                   ? 'bg-[#0f172a] text-white shadow-sm dark:bg-white dark:text-[#0f172a]'
@@ -319,22 +335,13 @@ export function AnalyticsDashboard({ data }: { data: PortfolioAnalytics }) {
                 <span>{t('View live')}</span>
                 <ExternalLink className="h-3.5 w-3.5 shrink-0" />
               </a>
-            ) : (
-              <button
-                type="button"
-                aria-label={t('View live')}
-                className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full bg-[var(--color-primary)] px-5 text-xs font-semibold text-[var(--on-primary)] shadow-md shadow-blue-500/20 hover:bg-[var(--color-primary-hover)] transition-all md:w-auto"
-              >
-                <span>{t('View live')}</span>
-                <ExternalLink className="h-3.5 w-3.5 shrink-0" />
-              </button>
-            )}
+            ) : null}
           </div>
         </div>
 
         {/* ── 3. The 4 Metric Cards (Boltshift Aesthetic) ─────────────── */}
         {/* On < md (768px): stacks vertically in 1 column */}
-        <div className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <div id="an-overview" className="grid min-w-0 scroll-mt-4 grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
           {/* Card 1 — The Hero Blue Card (Total Views) */}
           <div className="flex min-h-[80px] min-w-0 flex-col justify-between rounded-[24px] bg-[var(--color-primary)] p-5 sm:p-6 text-[var(--on-primary)] shadow-lg shadow-blue-500/20">
             {/* Icon + label on same row */}
@@ -456,7 +463,7 @@ export function AnalyticsDashboard({ data }: { data: PortfolioAnalytics }) {
         {/* ── 4. Middle Bento Section (Traffic Performance + Engagement Gauge) ─ */}
         <div className="grid min-w-0 gap-6 lg:grid-cols-12">
           {/* Traffic Performance (Bar Chart) — Col 8 */}
-          <section className="min-w-0 max-w-full overflow-hidden rounded-[28px] border border-slate-200/80 bg-white p-4 sm:p-7 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.03)] dark:border-slate-800 dark:bg-[#161b26] lg:col-span-8">
+          <section id="an-traffic" className="min-w-0 max-w-full scroll-mt-4 overflow-hidden rounded-[28px] border border-slate-200/80 bg-white p-4 sm:p-7 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.03)] dark:border-slate-800 dark:bg-[#161b26] lg:col-span-8">
             <div className="mb-6 flex min-w-0 flex-wrap items-center justify-between gap-3">
               <div className="min-w-0">
                 <h2 className="text-base font-bold tracking-tight text-[#0f172a] dark:text-white">
@@ -493,48 +500,55 @@ export function AnalyticsDashboard({ data }: { data: PortfolioAnalytics }) {
               metric1={{
                 label: t('Project Reads'),
                 value: data.projectViews.toLocaleString(),
-                badge: data.projectViews > 0 ? '+4.5%' : undefined,
               }}
               metric2={{
                 label: t('WhatsApp Leads'),
                 value: data.whatsappClicks.toLocaleString(),
-                badge: data.whatsappClicks > 0 ? '+6.5%' : undefined,
               }}
             />
           </div>
         </div>
 
-        {/* ── 5. Bottom Section: Project Performance & Geographic Reach ── */}
-        <div className="grid min-w-0 gap-6 lg:grid-cols-12">
-          {/* Project Performance Table — Col 8 */}
-          <section className="min-w-0 max-w-full overflow-hidden rounded-[28px] border border-slate-200/80 bg-white p-4 sm:p-7 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.03)] dark:border-slate-800 dark:bg-[#161b26] lg:col-span-8">
-            <div className="mb-4">
-              <h2 className="text-base font-bold tracking-tight text-[#0f172a] dark:text-white">
-                {t('Project Performance')}
-              </h2>
-            </div>
-            <LazyProjectViews items={data.projects} username={data.username} />
-          </section>
-
-          {/* Geographic Distribution — Col 4 */}
-          <section className="min-w-0 max-w-full overflow-hidden rounded-[28px] border border-slate-200/80 bg-white p-4 sm:p-7 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.03)] dark:border-slate-800 dark:bg-[#161b26] lg:col-span-4">
-            <div className="mb-4 flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
+        {/* ── 5. Geographic reach: world map + ranked list ───────────── */}
+        <section id="an-countries" className="grid min-w-0 scroll-mt-4 gap-6 lg:grid-cols-12">
+          <div className="min-w-0 overflow-hidden rounded-[28px] border border-slate-200/80 bg-white p-4 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.03)] sm:p-7 dark:border-slate-800 dark:bg-[#161b26] lg:col-span-8">
+            <div className="mb-3 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2">
-                <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400">
+                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--color-primary)]/10 text-[var(--color-primary)]">
                   <Globe className="h-4 w-4" />
                 </div>
-                <h2 className="text-sm font-bold tracking-tight text-[#0f172a] dark:text-white">
-                  {t('Top countries')}
-                </h2>
+                <div>
+                  <h2 className="text-base font-bold tracking-tight text-[#0f172a] dark:text-white">{t('Visitors by country')}</h2>
+                  <p className="text-[11px] text-slate-400">{t('Last 30 days')}</p>
+                </div>
               </div>
               <span className="font-mono text-[11px] text-slate-400">
-                {data.topCountries.length} countries
+                {mapCountries.length} {t('countries')}
               </span>
             </div>
+            {mapCountries.length > 0 ? (
+              <LazyWorldMap countries={mapCountries} locale={lang} viewsLabel={t('views')} names={countryName} />
+            ) : (
+              <div className="flex h-[220px] flex-col items-center justify-center text-center text-sm text-slate-400">
+                <Globe className="mb-2 h-7 w-7 opacity-40" />
+                {t('No country data yet')}
+              </div>
+            )}
+          </div>
 
-            <LazyTopCountries items={data.topCountries} />
-          </section>
-        </div>
+          <div className="min-w-0 overflow-hidden rounded-[28px] border border-slate-200/80 bg-white p-4 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.03)] sm:p-7 dark:border-slate-800 dark:bg-[#161b26] lg:col-span-4">
+            <h2 className="mb-4 text-sm font-bold tracking-tight text-[#0f172a] dark:text-white">{t('Top countries')}</h2>
+            <LazyTopCountries items={data.topCountries.slice(0, 8)} />
+          </div>
+        </section>
+
+        {/* ── 6. Project performance ─────────────────────────────────── */}
+        <section id="an-projects" className="min-w-0 max-w-full scroll-mt-4 overflow-hidden rounded-[28px] border border-slate-200/80 bg-white p-4 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.03)] sm:p-7 dark:border-slate-800 dark:bg-[#161b26]">
+          <div className="mb-4">
+            <h2 className="text-base font-bold tracking-tight text-[#0f172a] dark:text-white">{t('Project Performance')}</h2>
+          </div>
+          <LazyProjectViews items={data.projects} username={data.username} />
+        </section>
       </div>
     </div>
   )

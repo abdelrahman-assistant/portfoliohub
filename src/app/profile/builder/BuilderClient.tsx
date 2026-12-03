@@ -93,7 +93,6 @@ import { ClientsEditor } from './ClientsEditor'
 import { IconPicker } from './ui/IconPicker'
 import { ImageDeleteButton } from './ui/ImageDeleteButton'
 import { ImageDisplayControl } from './ui/ImageDisplayControl'
-import { CvImportModal } from './CvImportModal'
 
 /** Thin drag handle on a desktop panel's inner edge. Dragging toward the
  *  preview narrows the panel (the preview gets the space); dragging away
@@ -1125,13 +1124,11 @@ export function BuilderClient({
   initialProfile,
   initialSubscriptionState = 'NONE',
   whatsappNumber = '',
-  cvExternalProcessing = false,
   mcpServerUrl = '',
 }: {
   initialProfile: any
   initialSubscriptionState?: string
   whatsappNumber?: string
-  cvExternalProcessing?: boolean
   mcpServerUrl?: string
 }) {
   const { toast } = useToast()
@@ -1204,7 +1201,6 @@ export function BuilderClient({
     router.push('/login')
     router.refresh()
   }
-  const [cvImportOpen, setCvImportOpen] = useState(false)
   const [profile, setProfile] = useState(() => {
     if (!initialProfile?.pages?.[0]?.sections) return initialProfile
     let sections = [...(initialProfile.pages[0].sections || [])]
@@ -1902,29 +1898,6 @@ export function BuilderClient({
     setProfile((p: any) => ({ ...p, version: serverVersion }))
     setConflict(null)
     await handleSaveChanges(serverVersion)
-  }
-
-  // CV import applies only field-scoped changes server-side. Reload the
-  // authoritative profile afterwards so the builder's version and snapshot
-  // match the committed row.
-  const handleCvApplied = async () => {
-    const fresh = await getOrCreateProfile()
-    setProfile(fresh)
-    setSavedSnapshot(getProfileSnapshot(fresh))
-    backoffRef.current = 0
-    setSaveStatus('saved')
-  }
-
-  const openCvImport = () => {
-    if (isFreePlan) {
-      showLockedToast()
-      return
-    }
-    if (isDirty || saveStatus === 'saving') {
-      toast('warning', t('cv.saveFirst'))
-      return
-    }
-    setCvImportOpen(true)
   }
 
   // Warn before leaving with unsaved changes.
@@ -5056,15 +5029,6 @@ case 'skills':
         applying={applyingTemplate}
         upgradeHref={upgradeHref}
       />
-      <CvImportModal
-        open={cvImportOpen}
-        onClose={() => setCvImportOpen(false)}
-        profile={profile}
-        externalProcessing={cvExternalProcessing}
-        isDirty={isDirty}
-        saving={saveStatus === 'saving'}
-        onApplied={handleCvApplied}
-      />
       {previewTemplateId && !templateModalOpen && (
         <div className="fixed bottom-4 left-1/2 z-40 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 text-xs font-medium text-[var(--color-text-primary)] shadow-lg">
           <span className="h-2 w-2 shrink-0 rounded-full bg-amber-500" aria-hidden="true" />
@@ -5697,14 +5661,6 @@ case 'skills':
                     </button>
                   ))}
                 </div>
-                <button
-                  type="button"
-                  onClick={openCvImport}
-                  className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2.5 text-xs font-semibold text-[var(--color-primary)] transition-colors hover:border-[var(--color-primary)]/50 hover:bg-[var(--color-primary)]/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
-                >
-                  <FileText className="h-3.5 w-3.5" aria-hidden="true" />
-                  {t('cv.open')}
-                </button>
               </div>
               )}
             </>
