@@ -556,6 +556,7 @@ export function HomePage({
               <h4>الحساب والدعم</h4>
               <Link href="/register">ابدأ مجاناً</Link>
               <Link href="/login">تسجيل الدخول</Link>
+              <Link href="/refund">سياسة الاسترجاع</Link>
               <a href={buildWa(supportMessage)} {...waTargetAttrs}>دعم واتساب</a>
             </nav>
           </div>
