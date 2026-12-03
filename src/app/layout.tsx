@@ -7,6 +7,7 @@ import { PlatformProvider } from '@/components/PlatformProvider'
 import { I18nProvider } from '@/components/I18nProvider'
 import { getPlatformName } from '@/lib/platform'
 import { getServerLang } from '@/lib/i18n/server'
+import { headers } from 'next/headers'
 import { getAppUrl } from '@/lib/urls'
 import './globals.css'
 
@@ -98,7 +99,13 @@ export default async function RootLayout({
   children: React.ReactNode
 }>) {
   const platformName = await getPlatformName()
-  const initialLang = await getServerLang()
+  // /en is the English site: it decides the document language, so an English
+  // visitor never gets a mirrored (RTL) page. Everything else follows the
+  // language cookie, which defaults to Arabic.
+  const requestHeaders = await headers()
+  const pathname = requestHeaders.get('x-pathname') || ''
+  const forcedLang = pathname === '/en' || pathname.startsWith('/en/') ? 'en' : null
+  const initialLang = forcedLang ?? (await getServerLang())
   const initialDir = initialLang === 'ar' ? 'rtl' : 'ltr'
 
   return (
@@ -113,7 +120,7 @@ export default async function RootLayout({
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{var l=localStorage.getItem('portfoliohub-lang');if(l==='en'){document.documentElement.lang='en';document.documentElement.dir='ltr';document.cookie='portfoliohub-lang=en; path=/; max-age=31536000; samesite=lax'}else{document.documentElement.lang='ar';document.documentElement.dir='rtl';document.cookie='portfoliohub-lang=ar; path=/; max-age=31536000; samesite=lax'}}catch(e){}`,
+            __html: `try{var forced='${forcedLang ?? ''}';var l=forced||localStorage.getItem('portfoliohub-lang')||'${initialLang}';if(l==='en'){document.documentElement.lang='en';document.documentElement.dir='ltr';document.cookie='portfoliohub-lang=en; path=/; max-age=31536000; samesite=lax'}else{document.documentElement.lang='ar';document.documentElement.dir='rtl';document.cookie='portfoliohub-lang=ar; path=/; max-age=31536000; samesite=lax'}}catch(e){}`,
           }}
         />
       </head>

@@ -3,12 +3,18 @@ import { NextResponse, type NextRequest } from 'next/server'
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
 
+  // Hand the pathname to server components (the root layout needs it to pick
+  // the document language/direction for the /en routes).
+  const requestHeaders = new Headers(request.headers)
+  requestHeaders.set('x-pathname', pathname)
+  const next = () => NextResponse.next({ request: { headers: requestHeaders } })
+
   // Never rewrite/redirect static files (public/ assets like
   // /logo-mark.png, /hero.jpeg, /opengraph.png). Otherwise the subdomain
   // rewrite below turns them into /u/<host>/... and they 404 whenever the
   // Host header isn't exactly the base domain (127.0.0.1, LAN IP, alias).
   if (/\.[a-zA-Z0-9]+$/.test(pathname)) {
-    return NextResponse.next()
+    return next()
   }
 
   const hostname = request.headers.get('host') || ''
@@ -35,7 +41,7 @@ export async function middleware(request: NextRequest) {
     )
   }
 
-  return withSecurityHeaders(NextResponse.next(), pathname)
+  return withSecurityHeaders(next(), pathname)
 }
 
 function withSecurityHeaders(response: NextResponse, pathname: string): NextResponse {
