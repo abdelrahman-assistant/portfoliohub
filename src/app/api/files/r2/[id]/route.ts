@@ -24,7 +24,18 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     return NextResponse.redirect(url)
   } catch (err) {
     console.error('[r2/download]', err)
-    return NextResponse.json({ error: 'Download failed' }, { status: 500 })
+    // R2_DEBUG=1 surfaces the underlying error name/message while diagnosing
+    // storage problems; off in normal operation.
+    const debug = process.env.R2_DEBUG === '1'
+    return NextResponse.json(
+      {
+        error: 'Download failed',
+        ...(debug
+          ? { name: (err as { name?: string })?.name || '', detail: String((err as Error)?.message || '').slice(0, 300) }
+          : {}),
+      },
+      { status: 500 },
+    )
   }
 }
 

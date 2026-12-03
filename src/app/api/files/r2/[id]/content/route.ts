@@ -72,6 +72,13 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     return new Response(body, { status, headers })
   } catch (err) {
     console.error('[r2/content]', err)
+    const debug = process.env.R2_DEBUG === '1'
+    if (debug) {
+      return Response.json(
+        { error: 'Stream failed', name: (err as { name?: string })?.name || '', detail: String((err as Error)?.message || '').slice(0, 300) },
+        { status: 500 },
+      )
+    }
     return new Response('Stream failed', { status: 500 })
   }
 }
