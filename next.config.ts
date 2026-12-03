@@ -1,17 +1,14 @@
 import type { NextConfig } from "next";
 
-// Most of the API still runs in the standalone backend container
-// (portfoliohub-api). File storage routes (/api/files/*) are served by this app
-// directly: they need the app's own R2 client, and proxying them to the backend
-// container made every upload/download fail there.
-const API_ORIGIN = process.env.API_ORIGIN || 'http://portfoliohub-api:4100'
+// All /api/* routes are served by this app. They used to be proxied to the
+// standalone backend container, which ran a stale copy of these same handlers
+// and silently dropped every API change deployed since.
 
 const nextConfig: NextConfig = {
   output: "standalone",
   outputFileTracingRoot: process.cwd(),
   async rewrites() {
     return [
-      { source: '/api/:path((?!files/).*)', destination: `${API_ORIGIN}/api/:path*` },
       // MCP discovery documents live at the root by spec; the handlers sit
       // under /mcp-meta (dot-folders are not routable in the app directory).
       { source: '/.well-known/oauth-protected-resource', destination: '/mcp-meta/protected-resource' },
