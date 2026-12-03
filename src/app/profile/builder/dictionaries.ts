@@ -116,8 +116,6 @@ const en: BuilderDictionary = {
 
   'confirm.cancel': 'Cancel',
   'confirm.confirm': 'Confirm',
-  'confirm.emptyPublishTitle': 'Publish an empty portfolio?',
-  'confirm.emptyPublishMessage': 'Your portfolio has no About text and no projects yet. Visitors will see empty sections.',
   'confirm.removeItemTitle': 'Remove this item?',
   'confirm.removeItemMessage': 'This cannot be undone.',
   'confirm.removeLinkTitle': 'Remove this link?',
@@ -876,8 +874,6 @@ const ar: BuilderDictionary = {
 
   'confirm.cancel': 'إلغاء',
   'confirm.confirm': 'تأكيد',
-  'confirm.emptyPublishTitle': 'تنشر بورتفوليو فاضي؟',
-  'confirm.emptyPublishMessage': 'البورتفوليو لسه فاضي: مفيش نبذة عنك ولا مشاريع. الزائر هيشوف أقسام فاضية.',
   'confirm.removeItemTitle': 'إزالة هذا العنصر؟',
   'confirm.removeItemMessage': 'لا يمكن التراجع عن هذا الإجراء.',
   'confirm.removeLinkTitle': 'إزالة هذا الرابط؟',
