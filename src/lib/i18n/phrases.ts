@@ -1478,7 +1478,6 @@ export const phrases: Record<string, string> = {
   "Sort by: Title": "الترتيب: العنوان",
   "Project info": "المشروع",
   "Slug / Path": "الرابط",
-  "Status": "الحالة",
   "Traffic share": "نسبة الزيارات",
   "Visitors by country": "الزوار حسب الدولة",
   "countries": "دول",
