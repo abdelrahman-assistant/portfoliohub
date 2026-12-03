@@ -1814,10 +1814,13 @@ export function BuilderClient({
         .some((v: any) => typeof v === 'string' && v.trim().length > 0)
       const hasProjects = (profile.projectPages || []).length > 0
       if (!aboutText && !hasProjects) {
-        const msg = locale === 'ar'
-          ? 'البورتفوليو لسه فاضي: مفيش نبذة عنك ولا مشاريع. الزائر هيشوف أقسام فاضية. تنشر برضه؟'
-          : 'Your portfolio is still empty: no About text and no projects. Visitors will see empty sections. Publish anyway?'
-        if (typeof window !== 'undefined' && !window.confirm(msg)) return
+        const ok = await confirm({
+          title: t('confirm.emptyPublishTitle'),
+          message: t('confirm.emptyPublishMessage'),
+          confirmLabel: t('confirm.confirm'),
+          cancelLabel: t('confirm.cancel'),
+        })
+        if (!ok) return
       }
     }
     setPublishState('publishing')

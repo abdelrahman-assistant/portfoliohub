@@ -140,6 +140,85 @@ export function collectTextIndex(profile: any, lang: Lang): Map<string, string |
  * When `matchByText` is set (Classic and other inline templates), a leaf text
  * element whose text uniquely equals a profile string is edited instead.
  */
+/** Small transient toast inside the editor document (no native alerts). */
+function showInlineToast(doc: Document, message: string) {
+  const el = doc.createElement('div')
+  el.textContent = message
+  el.setAttribute(
+    'style',
+    'position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#111827;color:#f9fafb;font:13px/1.4 system-ui,sans-serif;padding:10px 16px;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.25);z-index:99999;max-width:80vw;text-align:center;direction:auto',
+  )
+  ;(doc.body || doc.documentElement).appendChild(el)
+  setTimeout(() => el.remove(), 4000)
+}
+
+/** Small link-URL popover replacing window.prompt (no native dialogs). */
+function showLinkPopover(doc: Document, current: string, onSubmit: (value: string) => void) {
+  const overlay = doc.createElement('div')
+  overlay.setAttribute(
+    'style',
+    'position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:99998;display:flex;align-items:center;justify-content:center',
+  )
+  const card = doc.createElement('div')
+  card.setAttribute(
+    'style',
+    'background:#ffffff;border-radius:14px;padding:18px;width:min(360px,90vw);box-shadow:0 16px 48px rgba(0,0,0,.3);font:14px/1.4 system-ui,sans-serif;direction:ltr',
+  )
+  const label = doc.createElement('div')
+  label.textContent = 'Link URL'
+  label.setAttribute('style', 'font-weight:600;margin-bottom:8px;color:#111827')
+  const input = doc.createElement('input')
+  input.type = 'url'
+  input.value = current
+  input.setAttribute(
+    'style',
+    'width:100%;box-sizing:border-box;padding:9px 11px;border:1px solid #d1d5db;border-radius:9px;font:inherit;margin-bottom:12px;outline:none',
+  )
+  const row = doc.createElement('div')
+  row.setAttribute('style', 'display:flex;justify-content:flex-end;gap:8px')
+  const cancel = doc.createElement('button')
+  cancel.type = 'button'
+  cancel.textContent = 'Cancel'
+  cancel.setAttribute(
+    'style',
+    'padding:8px 14px;border:1px solid #d1d5db;background:#ffffff;border-radius:9px;font:inherit;cursor:pointer;color:#374151',
+  )
+  const ok = doc.createElement('button')
+  ok.type = 'button'
+  ok.textContent = 'Save'
+  ok.setAttribute(
+    'style',
+    'padding:8px 14px;border:none;background:#2563eb;color:#ffffff;border-radius:9px;font:inherit;font-weight:600;cursor:pointer',
+  )
+  row.appendChild(cancel)
+  row.appendChild(ok)
+  card.appendChild(label)
+  card.appendChild(input)
+  card.appendChild(row)
+  overlay.appendChild(card)
+  const close = () => overlay.remove()
+  cancel.addEventListener('click', close)
+  overlay.addEventListener('click', (e) => {
+    if (e.target === overlay) close()
+  })
+  ok.addEventListener('click', () => {
+    const value = input.value.trim()
+    close()
+    onSubmit(value)
+  })
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault()
+      ok.click()
+    } else if (e.key === 'Escape') {
+      close()
+    }
+  })
+  ;(doc.body || doc.documentElement).appendChild(overlay)
+  input.focus()
+  input.select()
+}
+
 export function attachInlineEdit(
   root: Document | HTMLElement,
   opts: {
@@ -166,15 +245,13 @@ export function attachInlineEdit(
       ev.stopPropagation()
       const path = linkEl.getAttribute('data-link') || ''
       const cur = linkEl.getAttribute('href') || ''
-      const win: any = doc.defaultView
-      const ans = win?.prompt('Link URL', cur)
-      if (ans === null || ans === undefined) return
-      const val = String(ans).trim()
-      if (!/^(https?:\/\/|mailto:|tel:|\/)/i.test(val)) {
-        win?.alert('Link must start with https://, http://, mailto:, tel: or /')
-        return
-      }
-      if (val !== cur) opts.onCommit(path, val)
+      showLinkPopover(doc, cur, (val) => {
+        if (!/^(https?:\/\/|mailto:|tel:|\/)/i.test(val)) {
+          showInlineToast(doc, 'Link must start with https://, http://, mailto:, tel: or /')
+          return
+        }
+        if (val !== cur) opts.onCommit(path, val)
+      })
       return
     }
     if (imgEl && !textHit) {
@@ -195,7 +272,7 @@ export function attachInlineEdit(
           opts.onCommit(path, res.url)
         } catch (err) {
           console.error(err)
-          doc.defaultView?.alert('Image upload failed')
+          showInlineToast(doc, 'Image upload failed')
         } finally {
           imgEl.removeAttribute('data-uploading')
         }

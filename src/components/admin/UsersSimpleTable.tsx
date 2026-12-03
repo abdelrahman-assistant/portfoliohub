@@ -35,6 +35,10 @@ export function UsersSimpleTable({ rows, meta, basePath, params, hasFilters }: U
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
+  const [pendingBulk, setPendingBulk] = useState<'suspend' | 'unsuspend' | 'delete' | null>(null)
+
+  const bulkLabel = (action: 'suspend' | 'unsuspend' | 'delete') =>
+    action === 'suspend' ? 'إيقاف' : action === 'unsuspend' ? 'إعادة تفعيل' : 'حذف نهائي'
 
   const pageHref = (page: number) => {
     const search = new URLSearchParams({ ...params, page: String(page), pageSize: String(meta.pageSize) })
@@ -78,8 +82,8 @@ export function UsersSimpleTable({ rows, meta, basePath, params, hasFilters }: U
 
   const bulk = async (action: 'suspend' | 'unsuspend' | 'delete') => {
     if (selected.size === 0 || busy) return
-    const label = action === 'suspend' ? 'إيقاف' : action === 'unsuspend' ? 'إعادة تفعيل' : 'حذف نهائي'
-    if (!window.confirm(`${label} ${selected.size} مستخدم؟ العملية دي بتتسجل في سجل التدقيق.`)) return
+    const label = bulkLabel(action)
+    setPendingBulk(null)
 
     setBusy(true)
     setNotice(null)
@@ -146,7 +150,7 @@ export function UsersSimpleTable({ rows, meta, basePath, params, hasFilters }: U
                 <button
                   type="button"
                   disabled={busy}
-                  onClick={() => bulk('suspend')}
+                  onClick={() => setPendingBulk('suspend')}
                   className="inline-flex min-h-[32px] items-center gap-1 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-1 text-xs font-semibold hover:bg-[var(--color-surface-secondary)] disabled:opacity-50 cursor-pointer"
                 >
                   <Ban className="h-3.5 w-3.5" /> إيقاف
@@ -154,7 +158,7 @@ export function UsersSimpleTable({ rows, meta, basePath, params, hasFilters }: U
                 <button
                   type="button"
                   disabled={busy}
-                  onClick={() => bulk('unsuspend')}
+                  onClick={() => setPendingBulk('unsuspend')}
                   className="inline-flex min-h-[32px] items-center gap-1 rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-2.5 py-1 text-xs font-semibold hover:bg-[var(--color-surface-secondary)] disabled:opacity-50 cursor-pointer"
                 >
                   <CheckCircle2 className="h-3.5 w-3.5" /> إعادة تفعيل
@@ -162,7 +166,7 @@ export function UsersSimpleTable({ rows, meta, basePath, params, hasFilters }: U
                 <button
                   type="button"
                   disabled={busy}
-                  onClick={() => bulk('delete')}
+                  onClick={() => setPendingBulk('delete')}
                   className="inline-flex min-h-[32px] items-center gap-1 rounded-md border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-semibold text-red-700 hover:bg-red-100 disabled:opacity-50 cursor-pointer"
                 >
                   <Trash2 className="h-3.5 w-3.5" /> حذف
@@ -304,6 +308,50 @@ export function UsersSimpleTable({ rows, meta, basePath, params, hasFilters }: U
         onClose={() => setDrawerUserId(null)}
         onChanged={() => router.refresh()}
       />
+
+      {pendingBulk && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="bulk-confirm-title"
+          onClick={() => !busy && setPendingBulk(null)}
+        >
+          <div
+            className="w-full max-w-sm rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-5 shadow-xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 id="bulk-confirm-title" className="text-sm font-bold text-[var(--color-text-primary)]">
+              {`${bulkLabel(pendingBulk)} ${selected.size} مستخدم؟`}
+            </h3>
+            <p className="text-xs text-[var(--color-text-secondary)]">
+              العملية دي بتتسجل في سجل التدقيق.
+            </p>
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => setPendingBulk(null)}
+                className="inline-flex min-h-[36px] items-center rounded-md border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--color-text-primary)] hover:bg-[var(--color-surface-secondary)] disabled:opacity-50 cursor-pointer"
+              >
+                إلغاء
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void bulk(pendingBulk)}
+                className={`inline-flex min-h-[36px] items-center rounded-md px-3 py-1.5 text-xs font-semibold disabled:opacity-50 cursor-pointer ${
+                  pendingBulk === 'delete'
+                    ? 'bg-red-600 text-white hover:bg-red-700'
+                    : 'bg-[var(--color-primary)] text-white hover:opacity-90'
+                }`}
+              >
+                {bulkLabel(pendingBulk)}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
