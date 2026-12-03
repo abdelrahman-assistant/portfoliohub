@@ -582,6 +582,7 @@ export function LandingPage({
                 <h4>{ar ? 'الحساب والدعم' : 'Account & support'}</h4>
                 <a href="/register">{t.startFree}</a>
                 <a href="/login">{t.login}</a>
+                <a href="/refund">{ar ? 'سياسة الاسترجاع' : 'Refund policy'}</a>
                 {supportHref ? (
                   <a href={supportHref} target="_blank" rel="noreferrer">{ar ? 'دعم واتساب' : 'WhatsApp support'}</a>
                 ) : (

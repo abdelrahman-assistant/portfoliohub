@@ -17,6 +17,7 @@ export const ROUTES_MANIFEST: RouteEntry[] = [
   { path: '/change-password', level: 'user' },
   { path: '/terms', level: 'public' },
   { path: '/privacy', level: 'public' },
+  { path: '/refund', level: 'public' },
   { path: '/u/[username]', level: 'public' },
   { path: '/u/[username]/projects/[slug]', level: 'public' },
   { path: '/portfolio/viewer/[fileId]', level: 'public' },
