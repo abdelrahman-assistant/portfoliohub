@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { getCurrentUser } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { listUploads, saveUpload, MAX_IMAGE_BYTES } from '@/lib/local-media'
+import { getStorageUsage } from '@/lib/storage-quota'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -31,6 +32,20 @@ export async function POST(req: Request) {
 
   const file = form.get('file')
   if (!(file instanceof File)) return NextResponse.json({ error: 'No file' }, { status: 400 })
+
+  // Enforce the plan storage quota before writing anything to disk.
+  try {
+    const usage = await getStorageUsage(user.id)
+    if (usage.usedBytes + usage.reservedBytes + file.size > usage.limitBytes) {
+      return NextResponse.json(
+        { error: 'Storage quota exceeded for your plan', code: 'QUOTA_EXCEEDED', limitBytes: usage.limitBytes, usedBytes: usage.usedBytes },
+        { status: 413 },
+      )
+    }
+  } catch (quotaErr) {
+    console.error('[api/media] quota check failed', quotaErr)
+    return NextResponse.json({ error: 'Could not verify storage quota' }, { status: 500 })
+  }
 
   try {
     const saved = await saveUpload(user.id, file)

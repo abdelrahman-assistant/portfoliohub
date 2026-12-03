@@ -57,6 +57,16 @@ describe('storage usage accounting', () => {
     expect(usage.remainingBytes).toBe(PAID_STORAGE_QUOTA_BYTES - 150 * 1024 * 1024)
     expect(usage.uploadsAllowed).toBe(true)
   })
+
+  it('counts complete files across storage providers (local disk and R2)', async () => {
+    mocks.prisma.mediaFile.aggregate
+      .mockResolvedValueOnce({ _sum: { size: 1024 } })
+      .mockResolvedValueOnce({ _sum: { size: 0 } })
+    await getStorageUsage('user-1')
+    const completeCall = mocks.prisma.mediaFile.aggregate.mock.calls[0][0] as { where: Record<string, unknown> }
+    expect(completeCall.where).not.toHaveProperty('storageProvider')
+    expect(completeCall.where.uploadStatus).toBe('complete')
+  })
 })
 
 describe('atomic reservation', () => {

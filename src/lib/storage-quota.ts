@@ -30,9 +30,11 @@ function cutoff() {
 
 export async function getStorageUsage(userId: string): Promise<StorageUsage> {
   const limitBytes = await getStorageLimitBytes(userId)
+  // Complete files count across providers: local-disk uploads and R2 uploads
+  // both consume the user's plan quota. Active reservations are R2-only.
   const [complete, pending] = await Promise.all([
     prisma.mediaFile.aggregate({
-      where: { userId, storageProvider: 'r2', uploadStatus: 'complete' },
+      where: { userId, uploadStatus: 'complete' },
       _sum: { size: true },
     }),
     prisma.mediaFile.aggregate({
@@ -83,7 +85,7 @@ export async function reserveStorage(
 
     const [complete, pending] = await Promise.all([
       tx.mediaFile.aggregate({
-        where: { userId, storageProvider: 'r2', uploadStatus: 'complete' },
+        where: { userId, uploadStatus: 'complete' },
         _sum: { size: true },
       }),
       tx.mediaFile.aggregate({
@@ -142,7 +144,7 @@ export async function completeReservation(
 
     const [complete, otherPending] = await Promise.all([
       tx.mediaFile.aggregate({
-        where: { userId, storageProvider: 'r2', uploadStatus: 'complete' },
+        where: { userId, uploadStatus: 'complete' },
         _sum: { size: true },
       }),
       tx.mediaFile.aggregate({
