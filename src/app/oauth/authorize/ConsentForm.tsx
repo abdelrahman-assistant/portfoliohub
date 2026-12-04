@@ -1,19 +1,59 @@
 'use client'
 
 import { useState } from 'react'
+import { Eye, PencilLine, Globe2 } from 'lucide-react'
+import { Button } from '@/components/ui/Button'
 import { approveMcpConnection } from '@/lib/actions/mcp'
+
+type Lang = 'ar' | 'en'
+
+const COPY = {
+  ar: {
+    permsTitle: 'هيشتغل على البورتفوليو بتاعك إنت بس',
+    perms: [
+      { icon: Eye, title: 'يقرأ البورتفوليو والمشاريع', desc: 'بياناتك وأقسامك ومشاريعك' },
+      { icon: PencilLine, title: 'يضيف ويعدّل الأقسام والصور', desc: 'التعديلات بتتحفظ في حسابك' },
+      { icon: Globe2, title: 'ينشر أو يوقف النشر لما تطلب', desc: 'بيغيّر ظهور صفحتك فقط' },
+    ],
+    trust: 'مش بيشوف أي حساب تاني، وبيلتزم بحدود باقتك. تقدر تفصله في أي وقت من صفحة ربط الذكاء الاصطناعي.',
+    allow: 'السماح',
+    cancel: 'إلغاء',
+    busy: 'جارٍ الربط…',
+    failed: 'مش قادرين نكمل الربط. جرّب تاني.',
+    signedInAs: 'متصل بحساب',
+  },
+  en: {
+    permsTitle: 'Works on your portfolio only',
+    perms: [
+      { icon: Eye, title: 'Reads your portfolio and projects', desc: 'Your profile, sections and projects' },
+      { icon: PencilLine, title: 'Adds and edits sections and images', desc: 'Changes are saved to your account' },
+      { icon: Globe2, title: 'Publishes or unpublishes when you ask', desc: 'Only changes whether your page is live' },
+    ],
+    trust: 'It cannot see any other account and follows your plan limits. You can disconnect it any time from the AI connect page.',
+    allow: 'Allow',
+    cancel: 'Cancel',
+    busy: 'Connecting…',
+    failed: 'We could not finish connecting. Please try again.',
+    signedInAs: 'Signed in as',
+  },
+} as const
 
 export default function ConsentForm({
   clientName,
   email,
   params,
+  initialLang = 'ar',
 }: {
   clientName: string
   email: string
   params: { client_id: string; redirect_uri: string; code_challenge: string; code_challenge_method: string; state: string }
+  initialLang?: Lang
 }) {
+  const [lang, setLang] = useState<Lang>(initialLang)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const t = COPY[lang]
+  const dir = lang === 'ar' ? 'rtl' : 'ltr'
 
   async function allow() {
     setBusy(true)
@@ -22,7 +62,7 @@ export default function ConsentForm({
       const { redirectUrl } = await approveMcpConnection(params)
       window.location.href = redirectUrl
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not authorize this app')
+      setError(err instanceof Error && err.message ? err.message : t.failed)
       setBusy(false)
     }
   }
@@ -35,46 +75,106 @@ export default function ConsentForm({
   }
 
   return (
-    <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-lg" data-testid="mcp-consent">
-      <div className="mb-4 flex items-center gap-3">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-600/10 text-lg font-bold text-blue-700">
-          {clientName.slice(0, 1).toUpperCase()}
+    <div dir={dir} data-testid="mcp-consent" className="ph-rise w-full">
+      <div className="mb-5 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <img src="/logo-96.webp" alt="" width={26} height={26} className="h-[26px] w-[26px] rounded-[7px]" />
+          <span className="font-display text-[15px] font-semibold tracking-tight text-[var(--color-text-primary)]">
+            Portfolio Hub
+          </span>
         </div>
-        <div className="min-w-0">
-          <h1 className="text-lg font-bold">Connect {clientName} to Portfolio Hub</h1>
-          <p className="text-sm text-gray-600" dir="auto">{email}</p>
+        <div
+          role="group"
+          aria-label="Language"
+          className="flex items-center gap-0.5 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] p-0.5"
+        >
+          {(['ar', 'en'] as const).map((code) => (
+            <button
+              key={code}
+              type="button"
+              onClick={() => setLang(code)}
+              aria-pressed={lang === code}
+              className={`h-6 min-w-[30px] rounded-full px-2 text-[11px] font-semibold transition-colors duration-150 ${
+                lang === code
+                  ? 'bg-[var(--color-surface-secondary)] text-[var(--color-text-primary)]'
+                  : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)]'
+              }`}
+            >
+              {code === 'ar' ? 'ع' : 'EN'}
+            </button>
+          ))}
         </div>
       </div>
 
-      <div dir="rtl" className="mb-4 text-sm leading-relaxed text-gray-700">
-        <p className="mb-2 font-semibold">التطبيق ده هيقدر يشتغل على البورتفوليو بتاعك إنت بس:</p>
-        <ul className="space-y-1">
-          <li>· يقرأ بياناتك وأقسام البورتفوليو والمشاريع</li>
-          <li>· يعدّل ويضيف الأقسام والمشاريع والصور</li>
-          <li>· ينشر أو يوقف النشر لو طلبت منه</li>
+      <div className="rounded-[var(--radius-xl)] border border-[var(--color-border)] bg-[var(--color-card)] p-6 shadow-[var(--shadow-md)] sm:p-7">
+        <div className="flex items-center gap-3.5">
+          <div className="grid h-11 w-11 shrink-0 place-items-center rounded-[var(--radius-lg)] bg-[var(--color-surface-secondary)] text-[15px] font-semibold text-[var(--color-text-primary)]">
+            {clientName.slice(0, 1).toUpperCase()}
+          </div>
+          <div className="min-w-0">
+            <h1 className="font-display text-[17px] font-semibold leading-snug tracking-tight text-[var(--color-text-primary)]">
+              {lang === 'ar' ? `ربط ${clientName} بـ Portfolio Hub` : `Connect ${clientName} to Portfolio Hub`}
+            </h1>
+            <p className="mt-0.5 truncate text-[12.5px] text-[var(--color-text-secondary)]" dir="ltr">
+              {email}
+            </p>
+          </div>
+        </div>
+
+        <div className="my-5 h-px bg-[var(--color-border)]" />
+
+        <p className="text-[12.5px] font-semibold text-[var(--color-text-primary)]">{t.permsTitle}</p>
+        <ul className="mt-3.5 space-y-3.5">
+          {t.perms.map((p) => {
+            const Icon = p.icon
+            return (
+              <li key={p.title} className="flex items-start gap-3">
+                <span className="mt-px grid h-8 w-8 shrink-0 place-items-center rounded-[var(--radius-md)] bg-[var(--color-surface-secondary)] text-[var(--color-text-secondary)]">
+                  <Icon size={15} strokeWidth={1.9} aria-hidden />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-[13px] font-medium leading-snug text-[var(--color-text-primary)]">{p.title}</p>
+                  <p className="mt-0.5 text-[12px] leading-snug text-[var(--color-text-secondary)]">{p.desc}</p>
+                </div>
+              </li>
+            )
+          })}
         </ul>
-        <p className="mt-2 text-xs text-gray-500">مش هيشوف أي حساب تاني، وبيلتزم بحدود باقتك. تقدر تفصله في أي وقت من صفحة «ربط الذكاء الاصطناعي».</p>
-      </div>
-      <div dir="ltr" className="mb-5 border-t pt-3 text-sm leading-relaxed text-gray-700">
-        <p className="mb-2 font-semibold">This app will be able to work on your portfolio only:</p>
-        <ul className="space-y-1">
-          <li>· Read your profile, sections and projects</li>
-          <li>· Edit and add sections, projects and images</li>
-          <li>· Publish or unpublish when you ask it to</li>
-        </ul>
-        <p className="mt-2 text-xs text-gray-500">It cannot see any other account and follows your plan limits. Disconnect any time from the AI connect page.</p>
+
+        <p className="mt-5 text-[11.5px] leading-relaxed text-[var(--color-text-muted)]">{t.trust}</p>
+
+        {error && (
+          <p className="mt-4 rounded-[var(--radius-md)] border border-[var(--color-danger)]/25 bg-[var(--color-danger)]/[0.07] px-3 py-2 text-[12.5px] leading-relaxed text-[var(--color-danger)]">
+            {error}
+          </p>
+        )}
+
+        <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row-reverse sm:items-center">
+          <Button
+            type="button"
+            onClick={allow}
+            disabled={busy}
+            loading={busy}
+            data-testid="mcp-allow"
+            className="h-11 w-full sm:w-auto sm:min-w-[132px]"
+          >
+            {busy ? t.busy : t.allow}
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={deny}
+            disabled={busy}
+            className="h-11 w-full sm:w-auto"
+          >
+            {t.cancel}
+          </Button>
+        </div>
       </div>
 
-      {error && <p className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
-
-      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-        <button type="button" onClick={deny} disabled={busy} className="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50">
-          Cancel | إلغاء
-        </button>
-        <button type="button" onClick={allow} disabled={busy} data-testid="mcp-allow" className="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-60">
-          {busy ? '...' : 'Allow | السماح'}
-        </button>
-      </div>
+      <p className="mt-4 text-center text-[11px] text-[var(--color-text-muted)]">
+        {t.signedInAs} <span dir="ltr">{email}</span>
+      </p>
     </div>
   )
 }

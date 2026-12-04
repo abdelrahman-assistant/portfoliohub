@@ -493,3 +493,11 @@ html .landing-page h4 {
 .ph-map .ph-map-label { font-family: inherit; font-size: 11px; font-weight: 600; color: #0f172a; background: #fff; border: 1px solid #e2e8f0; border-radius: 999px; padding: 1px 8px; box-shadow: 0 1px 3px rgba(15,23,42,.12); }
 .ph-map .ph-map-label::before { display: none; }
 .ph-map .leaflet-control-attribution { font-size: 10px; }
+
+/* OAuth consent screen entrance — small, calm rise. */
+@keyframes ph-rise {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+.ph-rise { animation: ph-rise 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@media (prefers-reduced-motion: reduce) { .ph-rise { animation: none; } }
