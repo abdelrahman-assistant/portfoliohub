@@ -105,17 +105,20 @@ export default function ConsentForm({
       </div>
 
       <div className="rounded-[var(--radius-xl)] border border-[var(--color-border)] bg-[var(--color-card)] p-6 shadow-[var(--shadow-md)] sm:p-7">
-        <div className="flex items-center gap-3.5">
-          <div className="grid h-11 w-11 shrink-0 place-items-center rounded-[var(--radius-lg)] bg-[var(--color-surface-secondary)] text-[15px] font-semibold text-[var(--color-text-primary)]">
-            {clientName.slice(0, 1).toUpperCase()}
-          </div>
+        <div className="flex items-center justify-between gap-4">
           <div className="min-w-0">
-            <h1 className="font-display text-[17px] font-semibold leading-snug tracking-tight text-[var(--color-text-primary)]">
+            <h1 className="font-display text-[18px] font-semibold leading-snug tracking-tight text-[var(--color-text-primary)]">
               {lang === 'ar' ? `ربط ${clientName} بـ Portfolio Hub` : `Connect ${clientName} to Portfolio Hub`}
             </h1>
-            <p className="mt-0.5 truncate text-[12.5px] text-[var(--color-text-secondary)]" dir="ltr">
+            <p
+              dir="ltr"
+              className={`mt-1 truncate text-[12.5px] text-[var(--color-text-secondary)] ${lang === 'ar' ? 'text-right' : 'text-left'}`}
+            >
               {email}
             </p>
+          </div>
+          <div className="grid h-11 w-11 shrink-0 place-items-center rounded-[var(--radius-lg)] bg-[var(--color-surface-secondary)] text-[15px] font-semibold text-[var(--color-text-primary)]">
+            {clientName.slice(0, 1).toUpperCase()}
           </div>
         </div>
 
