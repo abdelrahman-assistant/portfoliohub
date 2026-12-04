@@ -20,7 +20,6 @@ const COPY = {
     cancel: 'إلغاء',
     busy: 'جارٍ الربط…',
     failed: 'مش قادرين نكمل الربط. جرّب تاني.',
-    signedInAs: 'متصل بحساب',
   },
   en: {
     permsTitle: 'Works on your portfolio only',
@@ -34,7 +33,6 @@ const COPY = {
     cancel: 'Cancel',
     busy: 'Connecting…',
     failed: 'We could not finish connecting. Please try again.',
-    signedInAs: 'Signed in as',
   },
 } as const
 
@@ -149,7 +147,7 @@ export default function ConsentForm({
           </p>
         )}
 
-        <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row-reverse sm:items-center">
+        <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:items-center">
           <Button
             type="button"
             onClick={allow}
@@ -172,9 +170,6 @@ export default function ConsentForm({
         </div>
       </div>
 
-      <p className="mt-4 text-center text-[11px] text-[var(--color-text-muted)]">
-        {t.signedInAs} <span dir="ltr">{email}</span>
-      </p>
     </div>
   )
 }
