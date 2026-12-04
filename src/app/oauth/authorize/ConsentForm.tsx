@@ -92,13 +92,19 @@ export default function ConsentForm({
               type="button"
               onClick={() => setLang(code)}
               aria-pressed={lang === code}
-              className={`h-6 min-w-[30px] rounded-full px-2 text-[11px] font-semibold transition-colors duration-150 ${
+              className={`grid h-6 min-w-[30px] place-items-center rounded-full px-2 font-semibold leading-none transition-colors duration-150 ${
                 lang === code
                   ? 'bg-[var(--color-surface-secondary)] text-[var(--color-text-primary)]'
                   : 'text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)]'
               }`}
             >
-              {code === 'ar' ? 'ع' : 'EN'}
+              {/* The Arabic glyph has a much smaller x-height than latin caps at the same
+                  font-size, so it is nudged up to match the optical size of "EN". */}
+              {code === 'ar' ? (
+                <span className="text-[13.5px] leading-none">ع</span>
+              ) : (
+                <span className="text-[11px] leading-none">EN</span>
+              )}
             </button>
           ))}
         </div>
